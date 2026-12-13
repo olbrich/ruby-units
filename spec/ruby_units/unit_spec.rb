@@ -1963,6 +1963,17 @@ describe "Unit Conversions" do
       specify { expect(RubyUnits::Unit.new(inches)).to eq(RubyUnits::Unit.new(feet)) }
       specify { expect(RubyUnits::Unit.new(inches).to_s(:ft)).to eq(feet) }
     end
+
+    # Converting a decimal number of feet introduces floating-point error in the
+    # inch value, so the fractional part can rationalize to zero. That zero
+    # fraction must not be rendered (e.g. "0'6-0/1\"").
+    [
+      ["0.5 ft", %(0'6")],
+      ["1.5 ft", %(1'6")],
+      ["2.5 ft", %(2'6")]
+    ].each do |feet_in, formatted|
+      specify { expect(RubyUnits::Unit.new(feet_in).to_s(:ft)).to eq(formatted) }
+    end
   end
 
   describe "pound-ounce conversions" do
