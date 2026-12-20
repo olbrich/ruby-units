@@ -648,7 +648,7 @@ module RubyUnits
     #  "6'4\"""  -- recognized as 6 feet + 4 inches
     #  "8 lbs 8 oz" -- recognized as 8 lbs + 8 ounces
     #  [1, 'kg']
-    #  {scalar: 1, numerator: 'kg'}
+    #  {scalar: 1, numerator: ["<kilogram>"]}  -- numerator and denominator take arrays of unit ids
     #
     # @param [Unit,String,Hash,Array,Date,Time,DateTime] options
     # @return [Unit]
