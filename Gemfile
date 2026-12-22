@@ -8,6 +8,7 @@ group :optional do
   gem "debug", ">= 1.0.0", platform: :mri
   gem "gem-ctags"
   gem "guard-rspec"
+  gem "irb"
   gem "pry"
   gem "redcarpet", platform: :mri # redcarpet doesn't support jruby
   gem "reek"
