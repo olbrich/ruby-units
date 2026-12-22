@@ -1,0 +1,174 @@
+module RubyUnits
+  class MissingDependencyError < StandardError
+  end
+
+  def self.configuration: () -> Configuration
+  def self.configure: [T] () { (Configuration) -> T } -> T
+  def self.reset: () -> Configuration
+
+  class Configuration
+    attr_reader separator: String?
+    attr_reader format: Symbol
+    attr_reader default_precision: Numeric
+    attr_reader use_bigdecimal: bool
+
+    def initialize: (?separator: Symbol | bool, ?format: Symbol, ?default_precision: Numeric, ?use_bigdecimal: bool) -> void
+    def separator=: (Symbol | bool) -> void
+    def format=: (Symbol) -> void
+    def default_precision=: (Numeric) -> void
+    def use_bigdecimal=: (bool) -> void
+  end
+
+  class Cache
+    attr_reader data: Hash[String, untyped]
+
+    def initialize: () -> void
+    def get: (untyped key) -> untyped
+    def set: (untyped key, untyped value) -> untyped
+    def keys: () -> ::Array[String]
+    def clear: () -> Hash[String, untyped]
+  end
+
+  class Unit < Numeric
+    class Definition
+      attr_accessor kind: Symbol?
+      attr_accessor scalar: Numeric?
+      attr_accessor numerator: ::Array[String]?
+      attr_accessor denominator: ::Array[String]?
+      attr_accessor display_name: String?
+
+      def initialize: (String name, ?::Array[untyped] definition) ?{ (Definition) -> void } -> void
+      def name: () -> String?
+      def name=: (String name) -> void
+      def aliases: () -> ::Array[String]
+      def aliases=: (::Array[String]) -> void
+      def definition=: (Unit) -> void
+      def prefix?: () -> bool
+      def unity?: () -> bool
+      def base?: () -> bool
+    end
+
+    def self.defined?: (String unit) -> bool
+    def self.definition: (String unit_name) -> Definition?
+    def self.define: (Definition unit_definition) -> Definition
+                   | (String unit_name) { (Definition) -> void } -> Definition
+    def self.redefine!: (String name) { (Definition) -> void } -> bool
+    def self.undefine!: (String unit) -> bool
+    def self.parse: (String input) -> Unit
+    def self.base_units: () -> ::Array[Unit]
+    def self.parse_number: (String | Numeric value) -> Numeric
+    def self.normalize_to_i: (Numeric value) -> Numeric
+    def self.parse_into_numbers_and_units: (String input) -> [Numeric, String]
+    def self.cached: () -> Cache
+    def self.clear_cache: () -> bool
+    def self.base_unit_cache: () -> Cache
+
+    attr_reader scalar: Numeric
+    attr_reader numerator: ::Array[String]
+    attr_reader denominator: ::Array[String]
+    attr_reader signature: Integer
+    attr_reader base_scalar: Numeric
+    attr_reader base_numerator: ::Array[String]
+    attr_reader base_denominator: ::Array[String]
+    attr_reader output: Hash[untyped, String]
+    attr_reader unit_name: String?
+
+    def initialize: (*untyped options) -> void
+    def kind: () -> Symbol?
+    def to_unit: (?(Unit | String | nil) other) -> Unit
+    def unit: (?(Unit | String | nil) other) -> Unit
+    def base?: () -> bool
+    def is_base?: () -> bool
+    def to_base: () -> Unit
+    def base: () -> Unit
+    def to_s: (?(String | Symbol | nil) target_units, ?precision: (Numeric | nil), ?format: (Symbol | nil)) -> String
+    def inspect: () -> String
+    def temperature?: () -> bool
+    def is_temperature?: () -> bool
+    def degree?: () -> bool
+    def is_degree?: () -> bool
+    def temperature_scale: () -> String?
+    def unitless?: () -> bool
+    def <=>: (untyped other) -> Integer?
+    def ==: (untyped other) -> bool
+    def =~: (untyped other) -> bool
+    def compatible?: (untyped other) -> bool
+    def compatible_with?: (untyped other) -> bool
+    def ===: (untyped other) -> bool
+    def same?: (untyped other) -> bool
+    def same_as?: (untyped other) -> bool
+    def +: (untyped other) -> Unit
+    def -: (untyped other) -> Unit
+    def *: ((Numeric | Unit) other) -> Unit
+    def /: ((Numeric | Unit) other) -> Unit
+    def remainder: (Unit other) -> Unit
+    def divmod: (Unit other) -> [Integer, Unit]
+    def %: (Unit other) -> Unit
+    def modulo: (Unit other) -> Unit
+    def quo: ((Numeric | Unit) other) -> Unit
+    def fdiv: ((Numeric | Unit) other) -> Unit
+    def **: (Numeric other) -> (Numeric | Unit)
+    def power: (Integer exponent) -> Unit
+    def root: (Integer exponent) -> Unit
+    def inverse: () -> Unit
+    def convert_to: ((Unit | String | bool | nil) other) -> Unit
+    def >>: ((Unit | String | bool | nil) other) -> Unit
+    def to: ((Unit | String | bool | nil) other) -> Unit
+    def to_f: () -> Float
+    def to_d: () -> Numeric
+    def to_c: () -> Complex
+    def to_i: () -> Integer
+    def to_int: () -> Integer
+    def to_r: () -> Rational
+    def as_json: (*untyped) -> String
+    def units: (?with_prefix: bool, ?format: (Symbol | nil)) -> String
+    def -@: () -> (Numeric | Unit)
+    def abs: () -> (Numeric | Unit)
+    def ceil: (*untyped) -> (Numeric | Unit)
+    def floor: (*untyped) -> (Numeric | Unit)
+    def round: (*untyped) -> (Numeric | Unit)
+    def truncate: (*untyped) -> (Numeric | Unit)
+    def succ: () -> Unit
+    def next: () -> Unit
+    def pred: () -> Unit
+    def to_time: () -> ::Time
+    def time: () -> ::Time
+    def to_datetime: () -> ::DateTime
+    def to_date: () -> ::Date
+    def zero?: () -> bool
+    def ago: () -> (::Time | ::DateTime)
+    def before: (?(::Time | ::Date | ::DateTime) time_point) -> (::Time | ::Date | ::DateTime)
+    def before_now: (?(::Time | ::Date | ::DateTime) time_point) -> (::Time | ::Date | ::DateTime)
+    def since: ((::Time | ::Date | ::DateTime) time_point) -> Unit
+    def until: ((::Time | ::Date | ::DateTime) time_point) -> Unit
+    def from: ((::Time | ::Date | ::DateTime) time_point) -> (::Time | ::Date | ::DateTime)
+    def after: ((::Time | ::Date | ::DateTime) time_point) -> (::Time | ::Date | ::DateTime)
+    def from_now: ((::Time | ::Date | ::DateTime) time_point) -> (::Time | ::Date | ::DateTime)
+    def coerce: (untyped other) -> [Unit, Unit]
+    def best_prefix: () -> Unit
+  end
+end
+
+Unit: singleton(RubyUnits::Unit)
+
+class Numeric
+  def to_unit: (?(RubyUnits::Unit | String | nil) other) -> RubyUnits::Unit
+end
+
+class String
+  def to_unit: (?(RubyUnits::Unit | String | nil) other) -> RubyUnits::Unit
+  def convert_to: ((RubyUnits::Unit | String) other) -> RubyUnits::Unit
+end
+
+class Array[unchecked out E]
+  def to_unit: (?(RubyUnits::Unit | String | nil) other) -> RubyUnits::Unit
+end
+
+class Date
+  def to_unit: (?(RubyUnits::Unit | String | nil) other) -> RubyUnits::Unit
+end
+
+class Time
+  def self.in: ((String | RubyUnits::Unit) duration) -> (::Time | ::DateTime)
+  def to_unit: (?(RubyUnits::Unit | String | nil) other) -> RubyUnits::Unit
+end
