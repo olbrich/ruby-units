@@ -138,55 +138,59 @@ module RubyUnits
       information
       angle
     ].freeze
+    # Balanced digits -19..19 need base 39 to avoid dimensional collisions.
+    SIGNATURE_BASE = 39
+    INTERNAL_SIGNATURE = Object.new.freeze
+    private_constant :INTERNAL_SIGNATURE
     @kinds = {
-      -312_078 => :elastance,
-      -312_058 => :resistance,
-      -312_038 => :inductance,
-      -152_040 => :magnetism,
-      -152_038 => :magnetism,
-      -152_058 => :potential,
-      -7997 => :specific_volume,
-      -79 => :snap,
-      -59 => :jolt,
-      -39 => :acceleration,
-      -38 => :radiation,
-      -20 => :frequency,
-      -19 => :speed,
-      -18 => :viscosity,
-      -17 => :volumetric_flow,
+      -4_567_717 => :elastance,
+      -4_567_678 => :resistance,
+      -4_567_639 => :inductance,
+      -2_254_200 => :magnetism,
+      -2_254_198 => :magnetism,
+      -2_254_237 => :potential,
+      -59_316 => :specific_volume,
+      -155 => :snap,
+      -116 => :jolt,
+      -77 => :acceleration,
+      -76 => :radiation,
+      -39 => :frequency,
+      -38 => :speed,
+      -37 => :viscosity,
+      -36 => :volumetric_flow,
       -1 => :wavenumber,
       0 => :unitless,
       1 => :length,
       2 => :area,
       3 => :volume,
-      20 => :time,
-      400 => :temperature,
-      7941 => :yank,
-      7942 => :power,
-      7959 => :pressure,
-      7962 => :energy,
-      7979 => :viscosity,
-      7961 => :force,
-      7981 => :momentum,
-      7982 => :angular_momentum,
-      7997 => :density,
-      7998 => :area_density,
-      8000 => :mass,
-      152_020 => :radiation_exposure,
-      159_999 => :magnetism,
-      160_000 => :current,
-      160_020 => :charge,
-      312_058 => :conductance,
-      312_078 => :capacitance,
-      3_199_980 => :activity,
-      3_199_997 => :molar_concentration,
-      3_200_000 => :substance,
-      63_999_998 => :illuminance,
-      64_000_000 => :luminous_power,
-      1_280_000_000 => :currency,
-      25_600_000_000 => :information,
-      511_999_999_980 => :angular_velocity,
-      512_000_000_000 => :angle
+      39 => :time,
+      1_521 => :temperature,
+      59_203 => :yank,
+      59_204 => :power,
+      59_240 => :pressure,
+      59_243 => :energy,
+      59_279 => :viscosity,
+      59_242 => :force,
+      59_281 => :momentum,
+      59_282 => :angular_momentum,
+      59_316 => :density,
+      59_317 => :area_density,
+      59_319 => :mass,
+      2_254_161 => :radiation_exposure,
+      2_313_440 => :magnetism,
+      2_313_441 => :current,
+      2_313_480 => :charge,
+      4_567_678 => :conductance,
+      4_567_717 => :capacitance,
+      90_224_160 => :activity,
+      90_224_196 => :molar_concentration,
+      90_224_199 => :substance,
+      3_518_743_759 => :illuminance,
+      3_518_743_761 => :luminous_power,
+      137_231_006_679 => :currency,
+      5_352_009_260_481 => :information,
+      208_728_361_158_720 => :angular_velocity,
+      208_728_361_158_759 => :angle
     }.freeze
 
     # Class Methods
@@ -603,8 +607,12 @@ module RubyUnits
     # @return [Array]
     attr_reader :denominator
 
+    # @deprecated Use {#compatible?} or {#kind} instead.
     # @return [Integer]
-    attr_reader :signature
+    def signature
+      warn "DEPRECATION WARNING: Unit#signature is deprecated. Use #compatible? or #kind instead."
+      @signature
+    end
 
     # @return [Numeric]
     attr_reader :base_scalar
@@ -629,7 +637,7 @@ module RubyUnits
       @numerator = from.numerator
       @denominator = from.denominator
       @base = from.base?
-      @signature = from.signature
+      @signature = from.internal_signature
       @base_scalar = from.base_scalar
       @unit_name = from.unit_name
       self
@@ -666,7 +674,7 @@ module RubyUnits
     # return the kind of the unit (:mass, :length, etc...)
     # @return [Symbol]
     def kind
-      unit_class.kinds[signature]
+      unit_class.kinds[@signature]
     end
 
     # Convert the unit to a Unit, possibly performing a conversion.
@@ -904,7 +912,7 @@ module RubyUnits
     # @param [Object] other
     # @return [Boolean]
     def =~(other)
-      return signature == other.signature if other.is_a?(Unit)
+      return @signature == other.internal_signature if other.is_a?(Unit)
 
       coerced_unit, coerced_other = coerce(other)
       coerced_unit =~ coerced_other
@@ -955,11 +963,11 @@ module RubyUnits
           raise ArgumentError, "Cannot add two temperatures" if [self, other].all?(&:temperature?)
 
           if temperature?
-            unit_class.new(scalar: (scalar + other.convert_to(temperature_scale).scalar), numerator: @numerator, denominator: @denominator, signature: @signature)
+            new_with_signature(@signature, scalar: (scalar + other.convert_to(temperature_scale).scalar), numerator: @numerator, denominator: @denominator)
           elsif other.temperature?
-            unit_class.new(scalar: (other.scalar + convert_to(other.temperature_scale).scalar), numerator: other.numerator, denominator: other.denominator, signature: other.signature)
+            new_with_signature(other.internal_signature, scalar: (other.scalar + convert_to(other.temperature_scale).scalar), numerator: other.numerator, denominator: other.denominator)
           else
-            unit_class.new(scalar: (base_scalar + other.base_scalar), numerator: base.numerator, denominator: base.denominator, signature: @signature).convert_to(self)
+            new_with_signature(@signature, scalar: (base_scalar + other.base_scalar), numerator: base.numerator, denominator: base.denominator).convert_to(self)
           end
         else
           raise ArgumentError, "Incompatible Units ('#{self}' not compatible with '#{other}')"
@@ -991,13 +999,13 @@ module RubyUnits
         elsif compatible_with?(other)
           scalar_difference = base_scalar - other.base_scalar
           if [self, other].all?(&:temperature?)
-            unit_class.new(scalar: scalar_difference, numerator: KELVIN, denominator: UNITY_ARRAY, signature: @signature).convert_to(temperature_scale)
+            new_with_signature(@signature, scalar: scalar_difference, numerator: KELVIN, denominator: UNITY_ARRAY).convert_to(temperature_scale)
           elsif temperature?
-            unit_class.new(scalar: scalar_difference, numerator: ["<tempK>"], denominator: UNITY_ARRAY, signature: @signature).convert_to(self)
+            new_with_signature(@signature, scalar: scalar_difference, numerator: ["<tempK>"], denominator: UNITY_ARRAY).convert_to(self)
           elsif other.temperature?
             raise ArgumentError, "Cannot subtract a temperature from a differential degree unit"
           else
-            unit_class.new(scalar: scalar_difference, numerator: base.numerator, denominator: base.denominator, signature: @signature).convert_to(self)
+            new_with_signature(@signature, scalar: scalar_difference, numerator: base.numerator, denominator: base.denominator).convert_to(self)
           end
         else
           raise ArgumentError, "Incompatible Units ('#{self}' not compatible with '#{other}')"
@@ -1020,10 +1028,9 @@ module RubyUnits
         raise ArgumentError, "Cannot multiply by temperatures" if [other, self].any?(&:temperature?)
 
         opts = unit_class.eliminate_terms(@scalar * other.scalar, @numerator + other.numerator, @denominator + other.denominator)
-        opts[:signature] = @signature + other.signature
         unit_class.new(opts)
       when Numeric
-        unit_class.new(scalar: @scalar * other, numerator: @numerator, denominator: @denominator, signature: @signature)
+        new_with_signature(@signature, scalar: @scalar * other, numerator: @numerator, denominator: @denominator)
       else
         coerced_unit, coerced_other = coerce(other)
         coerced_unit * coerced_other
@@ -1045,13 +1052,12 @@ module RubyUnits
 
         sc = unit_class.simplify_rational(Rational(@scalar, other.scalar))
         opts = unit_class.eliminate_terms(sc, @numerator + other.denominator, @denominator + other.numerator)
-        opts[:signature] = @signature - other.signature
         unit_class.new(opts)
       when Numeric
         raise ZeroDivisionError if other.zero?
 
         sc = unit_class.simplify_rational(Rational(@scalar, other))
-        unit_class.new(scalar: sc, numerator: @numerator, denominator: @denominator, signature: @signature)
+        new_with_signature(@signature, scalar: sc, numerator: @numerator, denominator: @denominator)
       else
         coerced_unit, coerced_other = coerce(other)
         coerced_other / coerced_unit
@@ -1298,7 +1304,7 @@ module RubyUnits
         # Convert the scalar to an Integer if the result is equivalent to an
         # integer
         converted_value = unit_class.normalize_to_i(converted_value)
-        unit_class.new(scalar: converted_value, numerator: target_num, denominator: target_den, signature: target.signature)
+        new_with_signature(target.internal_signature, scalar: converted_value, numerator: target_num, denominator: target_den)
       end
     end
 
@@ -1635,6 +1641,10 @@ module RubyUnits
     # Protected and Private Functions that should only be called from this class
     protected
 
+    def internal_signature
+      @signature
+    end
+
     # calculates the unit signature vector used by unit_signature
     # @return [Array]
     # @raise [ArgumentError] when exponent associated with a unit is > 20 or < -20
@@ -1666,6 +1676,11 @@ module RubyUnits
 
     private
 
+    # Only reuse a signature when the result's dimensions are already known.
+    def new_with_signature(signature, **options)
+      unit_class.new(options.merge(INTERNAL_SIGNATURE => signature))
+    end
+
     # figure out what the scalar part of the base unit for this unit is
     # @return [nil]
     def update_base_scalar
@@ -1675,7 +1690,7 @@ module RubyUnits
       else
         base = to_base
         @base_scalar = base.scalar
-        @signature = base.signature
+        @signature = base.internal_signature
       end
     end
 
@@ -1961,14 +1976,15 @@ module RubyUnits
     end
 
     # Parse a hash argument
-    # WARNING: if you pass a signature, it will be accepted without validation against the units
     # @param [Hash] hash
     # @return [void]
     def parse_hash(hash)
+      raise ArgumentError, ":signature is not a public constructor option" if hash.key?(:signature)
+
       @scalar = validate_scalar(hash.fetch(:scalar, 1))
       @numerator = validate_unit_array(hash.fetch(:numerator, UNITY_ARRAY), :numerator)
       @denominator = validate_unit_array(hash.fetch(:denominator, UNITY_ARRAY), :denominator)
-      @signature = validate_signature(hash[:signature])
+      @signature = hash.fetch(INTERNAL_SIGNATURE, nil)
     end
 
     # Validate scalar parameter
@@ -1988,16 +2004,6 @@ module RubyUnits
     # @raise [ArgumentError] if value is not an array of strings
     def validate_unit_array(value, param_name)
       raise ArgumentError, ":#{param_name} must be an Array<String>" unless value.is_a?(Array) && value.all?(String)
-
-      value
-    end
-
-    # Validate signature parameter
-    # @param [Object] value
-    # @return [Integer, nil]
-    # @raise [ArgumentError] if value is not an integer
-    def validate_signature(value)
-      raise ArgumentError, ":signature must be an Integer" if value && !value.is_a?(Integer)
 
       value
     end
@@ -2095,12 +2101,12 @@ module RubyUnits
     #
     # Novak, G.S., Jr. "Conversion of units of measurement", IEEE Transactions on Software Engineering, 21(8), Aug 1995, pp.651-661
     # @see http://doi.ieeecomputersociety.org/10.1109/32.403789
-    # @return [Array]
+    # @return [Integer]
     def unit_signature
       return @signature if @signature
 
       vector = unit_signature_vector
-      vector.each_with_index { |item, index| vector[index] = item * (20**index) }
+      vector.each_with_index { |item, index| vector[index] = item * (SIGNATURE_BASE**index) }
       @signature = vector.inject(0) { |acc, elem| acc + elem }
       @signature
     end
