@@ -1976,7 +1976,7 @@ module RubyUnits
       @scalar = validate_scalar(hash.fetch(:scalar, 1))
       @numerator = validate_unit_array(hash.fetch(:numerator, UNITY_ARRAY), :numerator)
       @denominator = validate_unit_array(hash.fetch(:denominator, UNITY_ARRAY), :denominator)
-      @signature = hash[INTERNAL_SIGNATURE]
+      @signature = hash.fetch(INTERNAL_SIGNATURE, nil)
     end
 
     # Validate scalar parameter
