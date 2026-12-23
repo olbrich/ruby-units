@@ -2558,3 +2558,64 @@ describe "Unit hash method" do
     specify { expect([kg_unit, lb_unit].uniq.size).to eq(2) }
   end
 end
+
+describe "Dimensional signatures" do
+  [
+    ["m", "s/m^19"],
+    ["m^10", "s/m^10"],
+    ["1/m", "m^19/s"],
+    ["1/m^10", "m^10/s"]
+  ].each do |first, second|
+    it "distinguishes #{first} from #{second}" do
+      left = RubyUnits::Unit.new("1 #{first}")
+      right = RubyUnits::Unit.new("1 #{second}")
+
+      expect(left.signature).not_to eq(right.signature)
+      expect(left).not_to be_compatible_with(right)
+      expect { left.convert_to(right) }.to raise_error(ArgumentError, /Incompatible Units/)
+    end
+  end
+
+  units = %w[<meter> <second> <kelvin> <kilogram> <ampere> <mole> <candela> <dollar> <byte> <radian>]
+  units.each_cons(2) do |lower, higher|
+    it "distinguishes boundary exponents for #{lower} and #{higher}" do
+      terms = [[[lower] * 19, []], [[higher], [lower] * 19], [[], [lower] * 19], [[lower] * 19, [higher]]]
+      signatures = terms.map { |num, den| RubyUnits::Unit.new(numerator: num, denominator: den).signature }
+
+      expect(signatures.uniq.size).to eq(terms.size)
+    end
+  end
+
+  it "shares signatures for equivalent dimensions and preserves named kinds" do
+    expect(RubyUnits::Unit.new("1 m/s").signature).to eq(RubyUnits::Unit.new("1 km/h").signature)
+    expect(RubyUnits::Unit.new("1 km/h").kind).to eq(:speed)
+    expect(RubyUnits::Unit.new("1 J").kind).to eq(:energy)
+    expect(RubyUnits::Unit.new("1 tempF").kind).to eq(:temperature)
+    expect(RubyUnits::Unit.new("1 rad").kind).to eq(:angle)
+  end
+
+  it "preserves existing compatibility for omitted dimensionless kinds" do
+    expect(RubyUnits::Unit.new("1 count")).to be_compatible_with(RubyUnits::Unit.new(1))
+    expect(RubyUnits::Unit.new("1 sr")).to be_compatible_with(RubyUnits::Unit.new(1))
+    expect(RubyUnits::Unit.new("1 dB")).to be_compatible_with(RubyUnits::Unit.new(1))
+  end
+
+  it "calculates signatures for valid products and quotients" do
+    length = RubyUnits::Unit.new("1 m^19")
+    reciprocal = RubyUnits::Unit.new("1 m^-19")
+
+    expect((length * reciprocal).signature).to eq(RubyUnits::Unit.new(1).signature)
+    expect((length / RubyUnits::Unit.new("1 m")).signature).to eq(RubyUnits::Unit.new("1 m^18").signature)
+  end
+
+  it "rejects products and quotients outside the exponent bounds" do
+    length = RubyUnits::Unit.new("1 m^19")
+    reciprocal = RubyUnits::Unit.new("1 m^-19")
+    meter = RubyUnits::Unit.new("1 m")
+
+    expect { length * meter }.to raise_error(ArgumentError, /Power out of range/)
+    expect { length * RubyUnits::Unit.new("1 cm") }.to raise_error(ArgumentError, /Power out of range/)
+    expect { reciprocal / meter }.to raise_error(ArgumentError, /Power out of range/)
+    expect { length / reciprocal }.to raise_error(ArgumentError, /Power out of range/)
+  end
+end
