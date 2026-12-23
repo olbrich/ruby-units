@@ -74,6 +74,8 @@ unit1.compatible?(unit2)        #=> true if units are compatible
 Dimensional exponents must be between -19 and 19, inclusive, including after
 multiplication or division. `Unit#signature` identifies the tracked dimensions;
 counting, solid-angle, and logarithmic units currently do not contribute to it.
+Direct access to `Unit#signature` is deprecated; use `compatible?` to compare
+dimensions or `kind` for a named classification instead.
 Signature values and the keys of `Unit.kinds` have changed to eliminate
 collisions and should not be persisted. The `signature:` hash constructor
 option is internal and is no longer accepted.

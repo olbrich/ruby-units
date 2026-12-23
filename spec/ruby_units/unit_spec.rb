@@ -2560,6 +2560,27 @@ describe "Unit hash method" do
 end
 
 describe "Dimensional signatures" do
+  def internal_signature(unit)
+    unit.send(:internal_signature)
+  end
+
+  it "warns when the public signature is accessed while preserving its value" do
+    unit = RubyUnits::Unit.new("1 m")
+
+    expect { expect(unit.signature).to eq(internal_signature(unit)) }
+      .to output(/DEPRECATION WARNING: Unit#signature is deprecated/).to_stderr
+  end
+
+  it "does not warn during normal unit operations" do
+    expect do
+      length = RubyUnits::Unit.new("1 ft")
+      length.compatible?(RubyUnits::Unit.new("1 m"))
+      RubyUnits::Unit.new(length)
+      expect(length + RubyUnits::Unit.new("1 m")).to be_compatible_with(length)
+      length.convert_to("cm")
+    end.not_to output.to_stderr
+  end
+
   [
     ["m", "s/m^19"],
     ["m^10", "s/m^10"],
@@ -2570,7 +2591,7 @@ describe "Dimensional signatures" do
       left = RubyUnits::Unit.new("1 #{first}")
       right = RubyUnits::Unit.new("1 #{second}")
 
-      expect(left.signature).not_to eq(right.signature)
+      expect(internal_signature(left)).not_to eq(internal_signature(right))
       expect(left).not_to be_compatible_with(right)
       expect { left.convert_to(right) }.to raise_error(ArgumentError, /Incompatible Units/)
     end
@@ -2580,14 +2601,14 @@ describe "Dimensional signatures" do
   units.each_cons(2) do |lower, higher|
     it "distinguishes boundary exponents for #{lower} and #{higher}" do
       terms = [[[lower] * 19, []], [[higher], [lower] * 19], [[], [lower] * 19], [[lower] * 19, [higher]]]
-      signatures = terms.map { |num, den| RubyUnits::Unit.new(numerator: num, denominator: den).signature }
+      signatures = terms.map { |num, den| internal_signature(RubyUnits::Unit.new(numerator: num, denominator: den)) }
 
       expect(signatures.uniq.size).to eq(terms.size)
     end
   end
 
   it "shares signatures for equivalent dimensions and preserves named kinds" do
-    expect(RubyUnits::Unit.new("1 m/s").signature).to eq(RubyUnits::Unit.new("1 km/h").signature)
+    expect(internal_signature(RubyUnits::Unit.new("1 m/s"))).to eq(internal_signature(RubyUnits::Unit.new("1 km/h")))
     expect(RubyUnits::Unit.new("1 km/h").kind).to eq(:speed)
     expect(RubyUnits::Unit.new("1 J").kind).to eq(:energy)
     expect(RubyUnits::Unit.new("1 tempF").kind).to eq(:temperature)
@@ -2604,8 +2625,8 @@ describe "Dimensional signatures" do
     length = RubyUnits::Unit.new("1 m^19")
     reciprocal = RubyUnits::Unit.new("1 m^-19")
 
-    expect((length * reciprocal).signature).to eq(RubyUnits::Unit.new(1).signature)
-    expect((length / RubyUnits::Unit.new("1 m")).signature).to eq(RubyUnits::Unit.new("1 m^18").signature)
+    expect(internal_signature(length * reciprocal)).to eq(internal_signature(RubyUnits::Unit.new(1)))
+    expect(internal_signature(length / RubyUnits::Unit.new("1 m"))).to eq(internal_signature(RubyUnits::Unit.new("1 m^18")))
   end
 
   it "rejects products and quotients outside the exponent bounds" do

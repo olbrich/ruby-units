@@ -607,8 +607,12 @@ module RubyUnits
     # @return [Array]
     attr_reader :denominator
 
+    # @deprecated Use {#compatible?} or {#kind} instead.
     # @return [Integer]
-    attr_reader :signature
+    def signature
+      warn "DEPRECATION WARNING: Unit#signature is deprecated. Use #compatible? or #kind instead."
+      @signature
+    end
 
     # @return [Numeric]
     attr_reader :base_scalar
@@ -633,7 +637,7 @@ module RubyUnits
       @numerator = from.numerator
       @denominator = from.denominator
       @base = from.base?
-      @signature = from.signature
+      @signature = from.internal_signature
       @base_scalar = from.base_scalar
       @unit_name = from.unit_name
       self
@@ -670,7 +674,7 @@ module RubyUnits
     # return the kind of the unit (:mass, :length, etc...)
     # @return [Symbol]
     def kind
-      unit_class.kinds[signature]
+      unit_class.kinds[@signature]
     end
 
     # Convert the unit to a Unit, possibly performing a conversion.
@@ -908,7 +912,7 @@ module RubyUnits
     # @param [Object] other
     # @return [Boolean]
     def =~(other)
-      return signature == other.signature if other.is_a?(Unit)
+      return @signature == other.internal_signature if other.is_a?(Unit)
 
       coerced_unit, coerced_other = coerce(other)
       coerced_unit =~ coerced_other
@@ -961,7 +965,7 @@ module RubyUnits
           if temperature?
             new_with_signature(@signature, scalar: (scalar + other.convert_to(temperature_scale).scalar), numerator: @numerator, denominator: @denominator)
           elsif other.temperature?
-            new_with_signature(other.signature, scalar: (other.scalar + convert_to(other.temperature_scale).scalar), numerator: other.numerator, denominator: other.denominator)
+            new_with_signature(other.internal_signature, scalar: (other.scalar + convert_to(other.temperature_scale).scalar), numerator: other.numerator, denominator: other.denominator)
           else
             new_with_signature(@signature, scalar: (base_scalar + other.base_scalar), numerator: base.numerator, denominator: base.denominator).convert_to(self)
           end
@@ -1300,7 +1304,7 @@ module RubyUnits
         # Convert the scalar to an Integer if the result is equivalent to an
         # integer
         converted_value = unit_class.normalize_to_i(converted_value)
-        new_with_signature(target.signature, scalar: converted_value, numerator: target_num, denominator: target_den)
+        new_with_signature(target.internal_signature, scalar: converted_value, numerator: target_num, denominator: target_den)
       end
     end
 
@@ -1637,6 +1641,10 @@ module RubyUnits
     # Protected and Private Functions that should only be called from this class
     protected
 
+    def internal_signature
+      @signature
+    end
+
     # calculates the unit signature vector used by unit_signature
     # @return [Array]
     # @raise [ArgumentError] when exponent associated with a unit is > 20 or < -20
@@ -1682,7 +1690,7 @@ module RubyUnits
       else
         base = to_base
         @base_scalar = base.scalar
-        @signature = base.signature
+        @signature = base.internal_signature
       end
     end
 
