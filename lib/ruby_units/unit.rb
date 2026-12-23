@@ -1616,19 +1616,22 @@ module RubyUnits
       to(unit_class.new(unit_class.prefix_map.key(best_prefix) + units(with_prefix: false)))
     end
 
-    # override hash method so objects with same values are considered equal
-    #
+    # Compare quantities for use as Hash keys, preserving scalar types.
+    # @param other [Object]
+    # @return [Boolean]
+    def eql?(other)
+      # A Unit remains equal to itself, but distinct NaN quantities do not match.
+      return true if equal?(other)
+      return false unless other.is_a?(Unit)
+      return false if nan_scalar?(@base_scalar) || nan_scalar?(other.base_scalar)
+
+      quantity_key.eql?(other.quantity_key)
+    end
+
+    # Return the hash corresponding to eql? quantity equality.
     # @return [Integer]
     def hash
-      [
-        @scalar,
-        @numerator,
-        @denominator,
-        @base,
-        @signature,
-        @base_scalar,
-        @unit_name
-      ].hash
+      quantity_key.hash
     end
 
     # Protected and Private Functions that should only be called from this class
@@ -1636,6 +1639,21 @@ module RubyUnits
 
     def internal_signature
       @signature
+    end
+
+    def quantity_key
+      components = if @base_scalar.is_a?(Complex)
+                     [@base_scalar.real, @base_scalar.imaginary]
+                   else
+                     [@base_scalar, 0]
+                   end
+      # Base conversion can change numeric types, so retain the original types.
+      scalar_type = if @scalar.is_a?(Complex)
+                      [@scalar.class, @scalar.real.class, @scalar.imaginary.class]
+                    else
+                      @scalar.class
+                    end
+      [unit_signature_vector, temperature?, scalar_type, components.map { normalize_hash_component(_1) }]
     end
 
     # calculates the unit signature vector used by unit_signature
@@ -1672,6 +1690,28 @@ module RubyUnits
     # Only reuse a signature when the result's dimensions are already known.
     def new_with_signature(signature, **options)
       unit_class.new(options.merge(INTERNAL_SIGNATURE => signature))
+    end
+
+    def nan_scalar?(value)
+      components = value.is_a?(Complex) ? [value.real, value.imaginary] : [value]
+      components.any? { _1.respond_to?(:nan?) && _1.nan? }
+    end
+
+    # Normalize finite base values exactly, including complex components whose
+    # types may have changed during conversion; NaN and infinity have no Rational.
+    def normalize_hash_component(value)
+      case value
+      when Integer, Rational
+        value.to_r
+      when Float
+        value.finite? ? value.to_r : value
+      else
+        if defined?(BigDecimal) && value.is_a?(BigDecimal) && value.finite?
+          value.to_r
+        else
+          value
+        end
+      end
     end
 
     # figure out what the scalar part of the base unit for this unit is
