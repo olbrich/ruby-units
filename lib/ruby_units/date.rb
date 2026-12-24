@@ -5,8 +5,9 @@ require "date"
 module RubyUnits
   # Extra methods for [::Date] to allow it to be used as a [RubyUnits::Unit]
   module Date
-    # Add a duration to a date. For large time units (years, decades, centuries),
-    # the duration is first converted to days and rounded to maintain calendar accuracy.
+    # Add a duration to a date. Durations expressed in years, decades, or
+    # centuries are converted to days and rounded. They are fixed-duration
+    # approximations, not calendar-aware arithmetic.
     #
     # @example Add weeks to a date
     #   Date.today + Unit.new("1 week")  #=> Date 7 days in future
@@ -26,8 +27,9 @@ module RubyUnits
       super(duration_in_days)
     end
 
-    # Subtract a duration from a date. For large time units (years, decades, centuries),
-    # the duration is first converted to days and rounded to maintain calendar accuracy.
+    # Subtract a duration from a date. Durations expressed in years, decades,
+    # or centuries are converted to days and rounded. They are fixed-duration
+    # approximations, not calendar-aware arithmetic.
     #
     # @example Subtract weeks from a date
     #   Date.today - Unit.new("1 week")  #=> Date 7 days in past
@@ -47,15 +49,15 @@ module RubyUnits
       super(duration_in_days)
     end
 
-    # Convert a Date object to a Unit representing the number of days since the
-    # start of the Julian calendar (Julian Day Number).
+    # Convert a Date object to a Unit representing its astronomical Julian day
+    # (Date#ajd), expressed in days.
     #
     # @example Convert date to unit in days
-    #   Date.today.to_unit  #=> Unit representing days since Julian calendar start
+    #   Date.today.to_unit  #=> Astronomical Julian day, expressed in days
     #
     # @example Convert date to unit and change units
-    #   Date.today.to_unit('week')  #=> Unit in weeks since Julian calendar start
-    #   Date.today.to_unit('year')  #=> Unit in years since Julian calendar start
+    #   Date.today.to_unit('week')  #=> The same value expressed in weeks
+    #   Date.today.to_unit('year')  #=> The same value expressed in years
     #
     # @param other [RubyUnits::Unit, String, nil] Optional target unit for conversion
     # @return [RubyUnits::Unit] A Unit object representing the date as a duration
@@ -70,8 +72,8 @@ module RubyUnits
 
     private
 
-    # Convert a unit to days, rounding large time units (years, decades, centuries) to days first.
-    # This handles calendar complexities where years don't have a fixed number of days.
+    # Convert a unit to days, rounding durations expressed in years, decades,
+    # or centuries. This does not account for varying calendar-year lengths.
     #
     # @param unit [RubyUnits::Unit] The duration unit to convert
     # @return [Numeric] The duration in days
