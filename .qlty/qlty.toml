@@ -87,3 +87,7 @@ config_files = [".rubocop.yml", ".rubocop_todo.yml"]
 [[plugin]]
 name = "reek"
 mode = "comment"
+
+[[plugin]]
+name = "markdownlint"
+mode = "comment"

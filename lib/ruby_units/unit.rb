@@ -11,18 +11,11 @@ module RubyUnits
   #   to me and I will incorporate them into the next release.  It is also incumbent on the end-user
   #   to ensure that the accuracy of any conversions is sufficient for their intended application.
   #
-  # While there are a large number of unit specified in the base package,
-  # there are also a large number of units that are not included.
-  # This package covers nearly all SI, Imperial, and units commonly used
-  # in the United States. If your favorite units are not listed here, file an issue on GitHub.
+  # Represents a quantity with units and supports conversion and arithmetic.
+  # The package includes SI, Imperial, and US customary units and supports
+  # custom unit definitions.
   #
-  # To add or override a unit definition, add a code block like this..
-  # @example Define a new unit
-  #  RubyUnits::Unit.define("foobar") do |unit|
-  #    unit.aliases    = %w{foo fb foo-bar}
-  #    unit.definition = RubyUnits::Unit.new("1 baz")
-  #  end
-  #
+  # @see https://github.com/olbrich/ruby-units#defining-units
   class Unit < ::Numeric
     class << self
       # return a list of all defined units
@@ -256,12 +249,16 @@ module RubyUnits
     # Unpack a unit definition and add it to the array of defined units
     #
     # @example Block form
-    #   RubyUnits::Unit.define('foobar') do |foobar|
-    #     foobar.definition = RubyUnits::Unit.new("1 baz")
+    #   RubyUnits::Unit.define("customlength") do |definition|
+    #     definition.definition = RubyUnits::Unit.new("1.7 m")
+    #     definition.aliases = %w{customlength clength}
     #   end
     #
     # @example RubyUnits::Unit::Definition form
-    #   unit_definition = RubyUnits::Unit::Definition.new("foobar") {|foobar| foobar.definition = RubyUnits::Unit.new("1 baz")}
+    #   unit_definition = RubyUnits::Unit::Definition.new("customtime") do |definition|
+    #     definition.definition = RubyUnits::Unit.new("2 s")
+    #     definition.aliases = %w{customtime ctimeunit}
+    #   end
     #   RubyUnits::Unit.define(unit_definition)
     def self.define(unit_definition, &)
       if block_given?
@@ -879,7 +876,7 @@ module RubyUnits
     # Compare Units for equality
     # this is necessary mostly for Complex units.  Complex units do not have a <=> operator
     # so we define this one here so that we can properly check complex units for equality.
-    # Units of incompatible types are not equal, except when they are both zero and neither is a temperature
+    # Units of incompatible types are not equal, except when they are both zero.
     # Equality checks can be tricky since round off errors may make essentially equivalent units
     # appear to be different.
     # @param [Object] other
@@ -1095,31 +1092,26 @@ module RubyUnits
     end
     alias modulo %
 
-    # Divide two units and return quotient as a float or complex.
-    # Similar to division but ensures floating point result.
+    # Divide two units. Like #/, this does not force a floating-point result.
     #
     # @param other [Numeric, Unit]
-    # @return [Float, Complex, Unit]
+    # @return [Unit]
     # @raise [ZeroDivisionError] if other is zero
     def quo(other)
       self / other
     end
     alias fdiv quo
 
-    # Exponentiation.  Only takes integer powers.
-    # Note that anything raised to the power of 0 results in a [Unit] object with a scalar of 1, and no units.
-    # Throws an exception if exponent is not an integer.
-    # Ideally this routine should accept a float for the exponent
-    # It should then convert the float to a rational and raise the unit by the numerator and root it by the denominator
-    # but, sadly, floats can't be converted to rationals.
+    # Exponentiation with integer or rational powers, or supported Float roots.
+    # A power of zero returns the integer 1. Roots require compatible
+    # dimensional exponents.
     #
-    # For now, if a rational is passed in, it will be used, otherwise we are stuck with integers and certain floats < 1
     # @param [Numeric] other
-    # @return [Unit]
+    # @return [Unit, Integer]
     # @raise [ArgumentError] when raising a temperature to a power
-    # @raise [ArgumentError] when n not in the set integers from (1..9)
+    # @raise [ArgumentError] when a Float is not a supported root exponent
     # @raise [ArgumentError] when attempting to raise to a complex number
-    # @raise [ArgumentError] when an invalid exponent is passed
+    # @raise [ArgumentError] when an invalid exponent or incompatible root is passed
     def **(other)
       is_temperature = temperature?
       raise ArgumentError, "Cannot raise a temperature to a power" if is_temperature
@@ -1595,12 +1587,13 @@ module RubyUnits
       [unit_class.new(other), self]
     end
 
-    # Returns a new unit that has been scaled to be more in line with typical usage. This is highly opinionated and not
+    # Returns a unit scaled to be more in line with typical usage. This is highly opinionated and not
     # based on any standard. It is intended to be used to make the units more human readable.
+    # It may return the receiver.
     #
     # Some key points:
     # * Units containing 'kg' will be returned as is. The prefix in 'kg' makes this an odd case.
-    # * It will use `centi` instead of `milli` when the scalar is between 0.01 and 0.001
+    # * It uses `centi` when the base scalar is between 0.01 and 0.1, inclusive.
     #
     # @example
     #   Unit.new('1000 m').best_prefix  #=> '1 km'.to_unit
@@ -1855,8 +1848,9 @@ module RubyUnits
       unit_class.new(scalar: new_scalar, numerator: @numerator, denominator: @denominator)
     end
 
-    # Initialize copy: used by #dup to duplicate a Unit
-    # Duplicates the numerator and denominator arrays to ensure deep copying
+    # When invoked, duplicates the numerator and denominator arrays, but not
+    # their elements. On tested MRI and JRuby versions, inherited Numeric#dup
+    # and #clone return the receiver without invoking this hook.
     # @param other [Unit] the unit to copy from
     def initialize_copy(other)
       @numerator = other.numerator.dup
