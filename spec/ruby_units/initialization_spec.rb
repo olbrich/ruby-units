@@ -53,31 +53,18 @@ RSpec.describe "initialization" do
       end
     end
 
-    context "with invalid signature" do
-      it "raises ArgumentError when signature is not an integer" do
-        expect { RubyUnits::Unit.new(scalar: 1, numerator: ["<meter>"], denominator: ["<second>"], signature: "invalid") }
-          .to raise_error(ArgumentError, ":signature must be an Integer")
-      end
-
-      it "raises ArgumentError when signature is a float" do
-        expect { RubyUnits::Unit.new(scalar: 1, numerator: ["<meter>"], denominator: ["<second>"], signature: 1.5) }
-          .to raise_error(ArgumentError, ":signature must be an Integer")
-      end
-
-      it "accepts nil signature" do
-        expect { RubyUnits::Unit.new(scalar: 1, numerator: ["<meter>"], denominator: ["<second>"], signature: nil) }
-          .not_to raise_error
-      end
-
-      it "accepts integer signature" do
-        expect { RubyUnits::Unit.new(scalar: 1, numerator: ["<meter>"], denominator: ["<second>"], signature: 123) }
-          .not_to raise_error
+    context "with a supplied signature" do
+      it "rejects a signature instead of trusting a caller-supplied value" do
+        [nil, 1, 123, "invalid"].each do |signature|
+          expect { RubyUnits::Unit.new(scalar: 1, numerator: ["<meter>"], signature: signature) }
+            .to raise_error(ArgumentError, ":signature is not a public constructor option")
+        end
       end
     end
 
     context "with valid hash parameters" do
       it "creates unit with all parameters" do
-        unit = RubyUnits::Unit.new(scalar: 2, numerator: ["<meter>"], denominator: ["<second>"], signature: nil)
+        unit = RubyUnits::Unit.new(scalar: 2, numerator: ["<meter>"], denominator: ["<second>"])
         expect(unit.scalar).to eq(2)
         expect(unit.units).to eq("m/s")
       end

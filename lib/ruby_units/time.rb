@@ -3,10 +3,9 @@
 require "time"
 
 module RubyUnits
-  # Time math is handled slightly differently.  The difference is considered to be an exact duration if
-  # the subtracted value is in hours, minutes, or seconds.  It is rounded to the nearest day if the offset
-  # is in years, decades, or centuries.  This leads to less precise values, but ones that match the
-  # calendar better.
+  # Time arithmetic uses fixed durations. Offsets expressed in years, decades,
+  # or centuries are rounded to the nearest day; this is not calendar-aware
+  # arithmetic.
   module Time
     # Class methods for [::Time] objects
     module ClassMethods
@@ -89,8 +88,8 @@ module RubyUnits
       other ? unit.convert_to(other) : unit
     end
 
-    # Add a duration to a time. For large units (years, decades, centuries),
-    # the duration is first converted to days and rounded to handle calendar complexities.
+    # Add a duration to a time. Durations expressed in years, decades, or
+    # centuries are converted to days and rounded, not added as calendar periods.
     # If the result would be out of range for Time, falls back to DateTime.
     #
     # @example Add hours to time
@@ -110,8 +109,8 @@ module RubyUnits
       to_datetime + other
     end
 
-    # Subtract a duration from a time. For large units (years, decades, centuries),
-    # the duration is first converted to days and rounded to handle calendar complexities.
+    # Subtract a duration from a time. Durations expressed in years, decades, or
+    # centuries are converted to days and rounded, not subtracted as calendar periods.
     # If the result would be out of range for Time, falls back to DateTime.
     #
     # @example Subtract hours from time
@@ -134,8 +133,8 @@ module RubyUnits
 
     private
 
-    # Convert a unit to seconds, rounding large time units (years, decades, centuries) to days first.
-    # This handles calendar complexities where years don't have a fixed number of seconds.
+    # Convert a unit to seconds, first rounding durations expressed in years,
+    # decades, or centuries to days. This does not account for calendar years.
     #
     # @param unit [RubyUnits::Unit] The duration unit to convert
     # @return [Numeric] The duration in seconds

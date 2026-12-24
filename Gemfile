@@ -7,6 +7,7 @@ group :optional do
   gem "debug", ">= 1.0.0", platform: :mri
   gem "gem-ctags"
   gem "guard-rspec"
+  gem "irb"
   gem "pry"
   group :rbs_check, optional: true do
     gem "rbs", ">= 4.3"

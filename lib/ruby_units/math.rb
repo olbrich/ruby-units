@@ -8,7 +8,8 @@ module RubyUnits
   # automatically:
   #
   # - Trigonometric functions (sin, cos, tan, etc.) convert angle units to radians
-  # - Inverse trigonometric functions return results as Unit objects in radians
+  # - Inverse trigonometric functions return angles in radians; dimensionless
+  #   Unit inputs, or two compatible Unit inputs to atan2, produce Unit results
   # - Root functions (sqrt, cbrt) preserve dimensional analysis
   # - Logarithmic functions extract scalar values from units
   # - hypot and atan2 handle units properly for vector calculations
@@ -16,11 +17,12 @@ module RubyUnits
   # @example Using trigonometric functions with units
   #   Math.sin(Unit.new("90 deg"))      #=> 1.0
   #   Math.cos(Unit.new("180 deg"))     #=> -1.0
-  #   Math.tan(Unit.new("45 deg"))      #=> 1.0
+  #   Math.tan(Unit.new("45 deg"))      #=> approximately 1.0
   #
   # @example Using inverse trigonometric functions
-  #   Math.asin(0.5)                     #=> Unit.new("0.524 rad")
-  #   Math.atan(1)                       #=> Unit.new("0.785 rad")
+  #   Math.asin(Unit.new(0.5))          #=> approximately 0.524 rad
+  #   Math.atan(Unit.new(1))            #=> approximately 0.785 rad
+  #   Math.asin(0.5)                    #=> approximately 0.524 (Float)
   #
   # @example Using root functions with units
   #   Math.sqrt(Unit.new("4 m^2"))      #=> Unit.new("2 m")
@@ -74,8 +76,8 @@ module RubyUnits
     # @param number [Numeric, RubyUnits::Unit] a dimensionless value between -1 and 1
     # @return [Numeric, RubyUnits::Unit] angle in radians (as Unit if input was Unit)
     # @example
-    #   Math.asin(0.5)   #=> Unit.new("0.524 rad")
-    #   Math.asin(1)     #=> Unit.new("1.571 rad")
+    #   Math.asin(Unit.new(0.5))  #=> approximately 0.524 rad
+    #   Math.asin(1)              #=> approximately 1.571 (Float)
     def asin(number)
       if number.is_a?(RubyUnits::Unit)
         [super, "radian"].to_unit
@@ -102,8 +104,8 @@ module RubyUnits
     # @param number [Numeric, RubyUnits::Unit] a dimensionless value between -1 and 1
     # @return [Numeric, RubyUnits::Unit] angle in radians (as Unit if input was Unit)
     # @example
-    #   Math.acos(0)      #=> Unit.new("1.571 rad")
-    #   Math.acos(-1)     #=> Unit.new("3.142 rad")
+    #   Math.acos(Unit.new(0))  #=> approximately 1.571 rad
+    #   Math.acos(-1)           #=> approximately 3.142 (Float)
     def acos(number)
       if number.is_a?(RubyUnits::Unit)
         [super, "radian"].to_unit
@@ -139,8 +141,8 @@ module RubyUnits
     # @param angle [Numeric, RubyUnits::Unit] angle in radians or any angular unit
     # @return [Numeric] the tangent of the angle (dimensionless)
     # @example
-    #   Math.tan(Unit.new("45 deg"))  #=> 1.0
-    #   Math.tan(Math::PI / 4)         #=> 1.0
+    #   Math.tan(Unit.new("45 deg"))  #=> approximately 1.0
+    #   Math.tan(Math::PI / 4)        #=> approximately 1.0
     def tan(angle)
       angle.is_a?(RubyUnits::Unit) ? super(angle.convert_to("radian").scalar) : super
     end
@@ -181,8 +183,8 @@ module RubyUnits
     # @return [Numeric] if argument is a number
     # @return [RubyUnits::Unit] angle in radians if argument is a unit
     # @example
-    #   Math.atan(1)   #=> Unit.new("0.785 rad")
-    #   Math.atan(0)   #=> Unit.new("0 rad")
+    #   Math.atan(Unit.new(1))  #=> approximately 0.785 rad
+    #   Math.atan(0)            #=> 0.0 (Float)
     def atan(number)
       if number.is_a?(RubyUnits::Unit)
         [super, "radian"].to_unit
@@ -196,13 +198,13 @@ module RubyUnits
     # This is useful for converting Cartesian coordinates to polar coordinates.
     # If both parameters are Unit objects, they must have compatible dimensions.
     #
-    # @param x [Numeric, RubyUnits::Unit] x-coordinate
-    # @param y [Numeric, RubyUnits::Unit] y-coordinate
+    # @param x [Numeric, RubyUnits::Unit] y-coordinate (first argument)
+    # @param y [Numeric, RubyUnits::Unit] x-coordinate (second argument)
     # @return [Numeric] angle in radians if parameters are numbers
     # @return [RubyUnits::Unit] angle in radians if parameters are units
     # @raise [ArgumentError] if parameters are incompatible units
     # @example
-    #   Math.atan2(Unit.new("1 m"), Unit.new("1 m"))  #=> Unit.new("0.785 rad")
+    #   Math.atan2(Unit.new("1 m"), Unit.new("1 m"))  #=> approximately 0.785 rad
     #   Math.atan2(1, 1)                               #=> 0.7853981633974483
     # :reek:UncommunicativeParameterName
     # :reek:UncommunicativeMethodName
