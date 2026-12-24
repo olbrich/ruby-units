@@ -582,6 +582,8 @@ module RubyUnits
       return "" if frac.zero?
 
       rationalized = frac.rationalize(precision)
+      return "" if rationalized.zero?
+
       "-#{rationalized}"
     end
 
