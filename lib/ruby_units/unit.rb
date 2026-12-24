@@ -598,10 +598,10 @@ module RubyUnits
     # @return [Numeric]
     attr_reader :scalar
 
-    # @return [Array]
+    # @return [Array<String>] frozen unit tokens
     attr_reader :numerator
 
-    # @return [Array]
+    # @return [Array<String>] frozen unit tokens
     attr_reader :denominator
 
     # @deprecated Use {#compatible?} or {#kind} instead.
@@ -2079,6 +2079,8 @@ module RubyUnits
     # @param [Array] options original options passed to initialize
     # @return [void]
     def finalize_initialization(options)
+      @numerator = ::Array.new(@numerator).map! { ::String.new(_1).freeze }.freeze
+      @denominator = ::Array.new(@denominator).map! { ::String.new(_1).freeze }.freeze
       update_base_scalar
       validate_temperature
       cache_unit_if_needed(options)

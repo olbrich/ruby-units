@@ -145,11 +145,12 @@ part of the contract is:
   returned values, constructor inputs, or registry changes. Arithmetic and
   conversion must not modify their operands. Public `Unit#copy` and exposed
   mutable data currently permit changes.
-- **Not yet implemented: input ownership.** Caller-owned inputs must not be
-  frozen, and mutable inputs must not be retained in a way that lets callers
-  change a Unit. Numeric scalars that cannot be safely owned will be rejected
-  without silently freezing caller-owned values or losing precision. Currently,
-  constructor arrays and custom scalars can be frozen or shared with callers.
+- **Partially implemented: input ownership.** Construction copies unit-token
+  arrays and strings without freezing the caller's arrays or strings. Constructed
+  Units expose frozen token arrays and strings. Numeric scalars that cannot be
+  safely owned will be rejected without silently freezing caller-owned values or
+  losing precision; currently, custom scalars can still be frozen or shared.
+  Public `copy` can also replace a Unit's state.
 - **Not yet guaranteed: formatting safety.** Formatting must honor its
   arguments and configuration without exposing mutable caches. Configuration
   may change presentation, but not a Unit's quantity or hash. Cached output

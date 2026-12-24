@@ -69,6 +69,54 @@ RSpec.describe "initialization" do
         expect(unit.units).to eq("m/s")
       end
 
+      context "with mutable token inputs" do
+        let(:numerator) { [+"<meter>"] }
+        let(:denominator) { [+"<second>"] }
+        let(:unit) { RubyUnits::Unit.new(scalar: 2, numerator: numerator, denominator: denominator) }
+
+        it "does not freeze the caller's arrays or strings" do
+          unit
+          [numerator, denominator, numerator.first, denominator.first].each do |input|
+            expect(input).not_to be_frozen
+          end
+        end
+
+        it "preserves the unit and its hash lookup when the inputs change" do
+          lookup = { unit => :value }
+          numerator.first.replace("<second>")
+          denominator.first.replace("<meter>")
+          numerator.clear
+          denominator.clear
+          expect(unit.units).to eq("m/s")
+          expect(lookup[RubyUnits::Unit.new("200 cm/s")]).to eq(:value)
+        end
+      end
+
+      context "with array and string subclasses" do
+        let(:array_type) do
+          Class.new(Array) do
+            def map(*) = self
+          end
+        end
+        let(:string_type) do
+          Class.new(String) do
+            def dup = self
+          end
+        end
+        let(:token) { string_type.new("<meter>") }
+        let(:numerator) { array_type.new([token]) }
+        let(:unit) { RubyUnits::Unit.new(numerator: numerator) }
+
+        it "owns their values without freezing the caller's objects" do
+          unit
+          expect(numerator).not_to be_frozen
+          expect(token).not_to be_frozen
+          token.replace("<second>")
+          expect(unit.numerator).to eq(["<meter>"])
+          expect(unit.numerator.first).to be_frozen
+        end
+      end
+
       it "uses default scalar of 1 when not provided" do
         unit = RubyUnits::Unit.new(numerator: ["<meter>"], denominator: ["<second>"])
         expect(unit.scalar).to eq(1)
@@ -225,6 +273,22 @@ RSpec.describe "initialization" do
   end
 
   describe "edge cases in initialization" do
+    it "does not expose mutable tokens from parsed units or share them with the registry" do
+      original = RubyUnits::Unit.new("2 m/s")
+      expect { original.numerator.first.replace("<second>") }.to raise_error(FrozenError)
+      expect { original.denominator.first.replace("<meter>") }.to raise_error(FrozenError)
+      expect(original.numerator.first).not_to equal(RubyUnits::Unit.unit_map.fetch("m"))
+      expect(original.denominator.first).not_to equal(RubyUnits::Unit.unit_map.fetch("s"))
+    end
+
+    it "does not expose mutable tokens from a copied unit" do
+      original = RubyUnits::Unit.new("2 m/s")
+      copy = RubyUnits::Unit.new(original)
+      expect { copy.numerator.first.replace("<second>") }.to raise_error(FrozenError)
+      expect { copy.denominator.first.replace("<meter>") }.to raise_error(FrozenError)
+      expect(original.units).to eq("m/s")
+    end
+
     it "handles nested array initialization" do
       inner_array = [5, "m"]
       unit = RubyUnits::Unit.new(inner_array)
