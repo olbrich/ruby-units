@@ -2079,8 +2079,8 @@ module RubyUnits
     # @param [Array] options original options passed to initialize
     # @return [void]
     def finalize_initialization(options)
-      @numerator = ::Array.new(@numerator).map! { ::String.new(_1).freeze }.freeze
-      @denominator = ::Array.new(@denominator).map! { ::String.new(_1).freeze }.freeze
+      @numerator = ::Array.new(@numerator).map!(&:dedup).freeze
+      @denominator = ::Array.new(@denominator).map!(&:dedup).freeze
       update_base_scalar
       validate_temperature
       cache_unit_if_needed(options)
