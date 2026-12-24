@@ -146,11 +146,12 @@ part of the contract is:
   conversion must not modify their operands. Public `Unit#copy` and exposed
   mutable data currently permit changes.
 - **Partially implemented: input ownership.** Construction copies unit-token
-  arrays and strings without freezing the caller's arrays or strings. Constructed
-  Units expose frozen token arrays and strings. Numeric scalars that cannot be
-  safely owned will be rejected without silently freezing caller-owned values or
-  losing precision; currently, custom scalars can still be frozen or shared.
-  Public `copy` can also replace a Unit's state.
+  arrays and deduplicates their strings, which may reuse already frozen strings.
+  Ordinary String tokens are frozen without freezing caller-owned strings, but a
+  String subclass overriding `dedup` can bypass that protection. Numeric scalars
+  that cannot be safely owned will be rejected without silently freezing
+  caller-owned values or losing precision; currently, custom scalars can still
+  be frozen or shared. Public `copy` can also replace a Unit's state.
 - **Not yet guaranteed: formatting safety.** Formatting must honor its
   arguments and configuration without exposing mutable caches. Configuration
   may change presentation, but not a Unit's quantity or hash. Cached output
