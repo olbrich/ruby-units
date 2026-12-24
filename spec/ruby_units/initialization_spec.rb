@@ -115,6 +115,22 @@ RSpec.describe "initialization" do
           expect(unit.numerator).to eq(["<meter>"])
           expect(unit.numerator.first).to be_frozen
         end
+
+        context "when dedup is overridden" do
+          let(:string_type) do
+            Class.new(String) do
+              def dedup = self
+            end
+          end
+
+          it "does not retain the caller's mutable string" do
+            unit
+            expect(token).not_to be_frozen
+            token.replace("<second>")
+            expect(unit.numerator).to eq(["<meter>"])
+            expect(unit.numerator.first).to be_frozen
+          end
+        end
       end
 
       it "uses default scalar of 1 when not provided" do
