@@ -68,8 +68,8 @@ module RubyUnits
     attr_reader denominator: ::Array[String]
     attr_reader signature: Integer
     attr_reader base_scalar: Numeric
-    attr_reader base_numerator: ::Array[String]
-    attr_reader base_denominator: ::Array[String]
+    attr_reader base_numerator: ::Array[String]?
+    attr_reader base_denominator: ::Array[String]?
     attr_reader output: Hash[untyped, String]
     attr_reader unit_name: String?
 
@@ -98,17 +98,17 @@ module RubyUnits
     def same?: (untyped other) -> bool
     def same_as?: (untyped other) -> bool
     def +: (untyped other) -> Unit
-    def -: (untyped other) -> Unit
+    def -: (untyped other) -> (Numeric | Unit)
     def *: ((Numeric | Unit) other) -> Unit
     def /: ((Numeric | Unit) other) -> Unit
-    def remainder: (Unit other) -> Unit
-    def divmod: (Unit other) -> [Integer, Unit]
-    def %: (Unit other) -> Unit
-    def modulo: (Unit other) -> Unit
+    def remainder: ((Numeric | Unit) other) -> Unit
+    def divmod: ((Numeric | Unit) other) -> [Integer, Unit]
+    def %: ((Numeric | Unit) other) -> Unit
+    def modulo: ((Numeric | Unit) other) -> Unit
     def quo: ((Numeric | Unit) other) -> Unit
     def fdiv: ((Numeric | Unit) other) -> Unit
     def **: (Numeric other) -> (Numeric | Unit)
-    def power: (Integer exponent) -> Unit
+    def power: (Integer exponent) -> (Integer | Unit)
     def root: (Integer exponent) -> Unit
     def inverse: () -> Unit
     def convert_to: ((Unit | String | bool | nil) other) -> Unit
@@ -149,7 +149,7 @@ module RubyUnits
   end
 end
 
-Unit: singleton(RubyUnits::Unit)
+class Unit = RubyUnits::Unit
 
 class Numeric
   def to_unit: (?(RubyUnits::Unit | String | nil) other) -> RubyUnits::Unit
