@@ -1070,7 +1070,12 @@ module RubyUnits
     # @raise [ArgumentError] if units are not compatible
     def remainder(other)
       ensure_compatible_with(other)
-      unit_class.new(base_scalar.remainder(other.to_unit.base_scalar), to_base.units).convert_to(self)
+      other = other.to_unit
+      # Use the scalars directly when both are in the same units, so that a
+      # Float base unit conversion (e.g. degrees to radians) does not add error.
+      return with_new_scalar(scalar.remainder(other.scalar)) if units == other.units
+
+      unit_class.new(base_scalar.remainder(other.base_scalar), to_base.units).convert_to(self)
     end
 
     # Divide two units and return quotient and remainder
@@ -1090,7 +1095,12 @@ module RubyUnits
     # @raise [ArgumentError] if units are not compatible
     def %(other)
       ensure_compatible_with(other)
-      unit_class.new(base_scalar % other.to_unit.base_scalar, to_base.units).convert_to(self)
+      other = other.to_unit
+      # Use the scalars directly when both are in the same units, so that a
+      # Float base unit conversion (e.g. degrees to radians) does not add error.
+      return with_new_scalar(scalar % other.scalar) if units == other.units
+
+      unit_class.new(base_scalar % other.base_scalar, to_base.units).convert_to(self)
     end
     alias modulo %
 

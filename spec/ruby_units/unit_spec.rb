@@ -2198,6 +2198,7 @@ describe "Unit Math" do
       it { expect(RubyUnits::Unit.new("2 m") % RubyUnits::Unit.new("1 m")).to eq(RubyUnits::Unit.new("0 m")) }
       it { expect(RubyUnits::Unit.new("5 m") % RubyUnits::Unit.new("2 m")).to eq(RubyUnits::Unit.new("1 m")) }
       it { expect(RubyUnits::Unit.new("5 m") % RubyUnits::Unit.new("-2 m")).to eq(RubyUnits::Unit.new("-1 m")) }
+      it { expect(RubyUnits::Unit.new("5 deg") % RubyUnits::Unit.new("1 deg")).to eq(RubyUnits::Unit.new("0 deg")) }
       it { expect(RubyUnits::Unit.new(127) % 2).to eq(1) }
       it { expect(RubyUnits::Unit.new(127) % -2).to eq(-1) }
 
@@ -2428,6 +2429,7 @@ describe "Unit Math" do
     it { expect(RubyUnits::Unit.new("5 mm").remainder(RubyUnits::Unit.new("2 mm"))).to eq(RubyUnits::Unit.new("1 mm")) }
     it { expect(RubyUnits::Unit.new("5 mm").remainder(RubyUnits::Unit.new("-2 mm"))).to eq(RubyUnits::Unit.new("1 mm")) }
     it { expect(RubyUnits::Unit.new("5 cm").remainder(RubyUnits::Unit.new("1 in"))).to eq(RubyUnits::Unit.new("2.46 cm")) }
+    it { expect(RubyUnits::Unit.new("9 deg").remainder(RubyUnits::Unit.new("3 deg"))).to eq(RubyUnits::Unit.new("0 deg")) }
     it { expect(RubyUnits::Unit.new(127).remainder(2)).to eq(1) }
     it { expect(RubyUnits::Unit.new(127).remainder(-2)).to eq(1) }
   end
@@ -2436,6 +2438,7 @@ describe "Unit Math" do
     it { expect(RubyUnits::Unit.new("5 mm").divmod(RubyUnits::Unit.new("2 mm"))).to eq([2, RubyUnits::Unit.new("1 mm")]) }
     it { expect(RubyUnits::Unit.new("5 mm").divmod(RubyUnits::Unit.new("-2 mm"))).to eq([-3, RubyUnits::Unit.new("-1 mm")]) }
     it { expect(RubyUnits::Unit.new("1 km").divmod(RubyUnits::Unit.new("2 m"))).to eq([500, RubyUnits::Unit.new("0 mm")]) }
+    it { expect(RubyUnits::Unit.new("5 deg").divmod(RubyUnits::Unit.new("1 deg"))).to eq([5, RubyUnits::Unit.new("0 deg")]) }
     it { expect { RubyUnits::Unit.new("1 m").divmod(RubyUnits::Unit.new("2 kg")) }.to raise_error(ArgumentError, "Incompatible Units ('1 m' not compatible with '2 kg')") }
   end
 
