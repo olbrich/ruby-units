@@ -2,21 +2,22 @@
 
 source "https://rubygems.org"
 
-# These are gems that are only used for local development and don't need to be included at runtime or for running tests.
-# The CI process will not install them.
+# These gems are not needed at runtime or for the normal test suite.
 group :optional do
   gem "debug", ">= 1.0.0", platform: :mri
   gem "gem-ctags"
   gem "guard-rspec"
   gem "irb"
   gem "pry"
+  group :rbs_check, optional: true do
+    gem "rbs", ">= 4.3"
+  end
   gem "redcarpet", platform: :mri # redcarpet doesn't support jruby
   gem "reek"
-  gem "ruby-lsp"
   gem "ruby-maven", platform: :jruby
   gem "ruby-prof", platform: :mri
   gem "simplecov-html"
-  gem "solargraph"
+  gem "steep"
   gem "terminal-notifier"
   gem "terminal-notifier-guard"
   gem "webrick"
