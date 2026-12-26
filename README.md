@@ -101,6 +101,30 @@ the keys of `Unit.kinds` have changed to eliminate collisions and should not be
 persisted. The `signature:` hash constructor option is internal and is no longer
 accepted.
 
+### Hash and Set keys
+
+When Units are used as Hash keys or Set members, `eql?` compares their
+dimensions, absolute-versus-differential temperature kind, stored scalar type,
+and base value. Equivalent quantities with the same scalar type share a key:
+
+```ruby
+lengths = { Unit.new("1 m") => "length" }
+lengths[Unit.new("100 cm")]                    #=> "length"
+lengths[Unit.new(scalar: 1.0, numerator: ["<meter>"])] #=> nil (Float)
+Unit.new("0 m").eql?(Unit.new("0 s"))          #=> false
+Unit.new("1 tempK").eql?(Unit.new("1 degK"))   #=> false
+```
+
+Complex scalars also retain the numeric types of their real and imaginary
+components. Base values are compared exactly, without rounding. Floating-point
+conversion can therefore cause mathematically equivalent values to have
+distinct keys. Distinct Units containing NaN also remain distinct keys.
+This key comparison is stricter than `==`, which retains its existing coercion
+and zero-comparison behavior. Units and plain numbers are distinct keys.
+
+Units are not yet fully immutable: avoid changing a Unit or its exposed
+internal values after using it as a Hash key or Set member.
+
 ### Unit Math
 
 ```text

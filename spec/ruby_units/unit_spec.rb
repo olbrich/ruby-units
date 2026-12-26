@@ -2551,6 +2551,100 @@ describe "Equations with Units" do
 end
 
 describe "Unit hash method" do
+  it "uses equivalent quantities of the same scalar type as the same key" do
+    meter = RubyUnits::Unit.new("1 m")
+    centimeters = RubyUnits::Unit.new("100 cm")
+
+    expect(centimeters).to eql(meter)
+    expect({ meter => :length }[centimeters]).to eq(:length)
+  end
+
+  it "normalizes base-value numeric types for equivalent keys" do
+    kilometer = RubyUnits::Unit.new("1 km")
+    meters = RubyUnits::Unit.new("1000 m")
+
+    expect({ kilometer => :distance }[meters]).to eq(:distance)
+  end
+
+  it "keeps zero quantities of different dimensions as distinct keys" do
+    meters = RubyUnits::Unit.new("0 m")
+    seconds = RubyUnits::Unit.new("0 s")
+
+    expect(meters).to eq(seconds)
+    expect(meters).not_to eql(seconds)
+    expect({ meters => :length }[seconds]).to be_nil
+  end
+
+  it "keeps absolute temperatures and temperature differences distinct" do
+    absolute = RubyUnits::Unit.new("1 tempK")
+    differential = RubyUnits::Unit.new("1 degK")
+
+    expect(absolute).not_to eql(differential)
+    expect({ absolute => :absolute }[differential]).to be_nil
+  end
+
+  it "preserves the scalar's numeric type in keys" do
+    float = RubyUnits::Unit.new(scalar: 0.5, numerator: ["<meter>"])
+    rational = RubyUnits::Unit.new(scalar: Rational(1, 2), numerator: ["<meter>"])
+    decimal = RubyUnits::Unit.new(scalar: BigDecimal("0.5"), numerator: ["<meter>"])
+
+    expect(float).to eq(rational)
+    expect(float).not_to eql(rational)
+    expect(float).not_to eql(decimal)
+    expect({ float => :float }[rational]).to be_nil
+  end
+
+  it "matches equivalent Float quantities" do
+    float = RubyUnits::Unit.new(scalar: 0.5, numerator: ["<meter>"])
+    centimeters = RubyUnits::Unit.new(scalar: 50.0, numerator: ["<centi>", "<meter>"])
+
+    expect({ float => :float }[centimeters]).to eq(:float)
+  end
+
+  it "compares equivalent decimal and complex quantities of the same type" do
+    decimal = RubyUnits::Unit.new(scalar: BigDecimal("0.5"), numerator: ["<meter>"])
+    decimal_centimeters = RubyUnits::Unit.new(scalar: BigDecimal("50"), numerator: ["<centi>", "<meter>"])
+    complex = RubyUnits::Unit.new(scalar: Complex(1, 2), numerator: ["<meter>"])
+    complex_centimeters = RubyUnits::Unit.new(scalar: Complex(100, 200), numerator: ["<centi>", "<meter>"])
+
+    expect({ decimal => :decimal }[decimal_centimeters]).to eq(:decimal)
+    expect({ complex => :complex }[complex_centimeters]).to eq(:complex)
+  end
+
+  it "preserves complex component types in keys" do
+    float = RubyUnits::Unit.new(scalar: Complex(0.5, 0.5), numerator: ["<meter>"])
+    rational = RubyUnits::Unit.new(scalar: Complex(Rational(1, 2), Rational(1, 2)), numerator: ["<meter>"])
+
+    expect(float).to eq(rational)
+    expect(float).not_to eql(rational)
+    expect({ float => :float }[rational]).to be_nil
+  end
+
+  it "keeps Unit keys distinct from plain numbers" do
+    unitless = RubyUnits::Unit.new(1)
+
+    expect(unitless).to eq(1)
+    expect(unitless).not_to eql(1)
+    expect({ unitless => :unit }[1]).to be_nil
+  end
+
+  it "handles non-finite numeric values as keys" do
+    infinity = RubyUnits::Unit.new(scalar: Float::INFINITY, numerator: ["<meter>"])
+    equivalent = RubyUnits::Unit.new(scalar: Float::INFINITY, numerator: ["<meter>"])
+    not_a_number = RubyUnits::Unit.new(scalar: Float::NAN, numerator: ["<meter>"])
+    another_nan = RubyUnits::Unit.new(scalar: Float::NAN, numerator: ["<meter>"])
+
+    expect({ infinity => :infinity }[equivalent]).to eq(:infinity)
+    expect({ not_a_number => :nan }[not_a_number]).to eq(:nan)
+    expect(not_a_number).not_to eql(another_nan)
+  end
+
+  it "is reflexively eql for a NaN unit" do
+    not_a_number = RubyUnits::Unit.new(scalar: Float::NAN, numerator: ["<meter>"])
+
+    expect(not_a_number.eql?(not_a_number)).to be(true)
+  end
+
   context "should return equal values for identical units" do
     let(:kg_unit_1) { RubyUnits::Unit.new("2.2 kg") }
     let(:kg_unit_2) { RubyUnits::Unit.new("2.2 kg") }
