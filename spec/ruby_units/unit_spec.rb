@@ -19,6 +19,8 @@ RSpec.describe "Create some simple units" do
   describe RubyUnits::Unit.new("0") do
     it { is_expected.to be_a Numeric }
     it { is_expected.to be_an_instance_of Unit }
+    it { expect(subject.base_numerator).to be_nil }
+    it { expect(subject.base_denominator).to be_nil }
 
     describe "#scalar" do
       subject { super().scalar }
@@ -1963,6 +1965,17 @@ describe "Unit Conversions" do
       specify { expect(RubyUnits::Unit.new(inches)).to eq(RubyUnits::Unit.new(feet)) }
       specify { expect(RubyUnits::Unit.new(inches).to_s(:ft)).to eq(feet) }
     end
+
+    # Converting a decimal number of feet introduces floating-point error in the
+    # inch value, so the fractional part can rationalize to zero. That zero
+    # fraction must not be rendered (e.g. "0'6-0/1\"").
+    [
+      ["0.5 ft", %(0'6")],
+      ["1.5 ft", %(1'6")],
+      ["2.5 ft", %(2'6")]
+    ].each do |feet_in, formatted|
+      specify { expect(RubyUnits::Unit.new(feet_in).to_s(:ft)).to eq(formatted) }
+    end
   end
 
   describe "pound-ounce conversions" do
@@ -2085,6 +2098,7 @@ describe "Unit Math" do
 
       context "a unitless unit from another unitless unit" do
         specify { expect(RubyUnits::Unit.new("1") - RubyUnits::Unit.new("2")).to eq(-1) }
+        specify { expect(RubyUnits::Unit.new(0) - RubyUnits::Unit.new(1)).to be_an_instance_of(Integer) }
       end
     end
 
@@ -2187,8 +2201,10 @@ describe "Unit Math" do
       it { expect(RubyUnits::Unit.new("2 m") % RubyUnits::Unit.new("1 m")).to eq(RubyUnits::Unit.new("0 m")) }
       it { expect(RubyUnits::Unit.new("5 m") % RubyUnits::Unit.new("2 m")).to eq(RubyUnits::Unit.new("1 m")) }
       it { expect(RubyUnits::Unit.new("5 m") % RubyUnits::Unit.new("-2 m")).to eq(RubyUnits::Unit.new("-1 m")) }
+      it { expect(RubyUnits::Unit.new("5 deg") % RubyUnits::Unit.new("1 deg")).to eq(RubyUnits::Unit.new("0 deg")) }
       it { expect(RubyUnits::Unit.new(127) % 2).to eq(1) }
       it { expect(RubyUnits::Unit.new(127) % -2).to eq(-1) }
+      it { expect(RubyUnits::Unit.new(127).modulo(2)).to eq(RubyUnits::Unit.new(1)) }
 
       it "raises and exception with incompatible units" do
         expect { RubyUnits::Unit.new("1 m") % RubyUnits::Unit.new("1 kg") }.to raise_error(ArgumentError, "Incompatible Units ('1 m' not compatible with '1 kg')")
@@ -2225,6 +2241,7 @@ describe "Unit Math" do
 
     specify { expect(subject.power(-1)).to eq(RubyUnits::Unit.new("1 1/m")) }
     specify { expect(subject.power(0)).to eq(1) }
+    specify { expect(subject.power(0)).to be_an_instance_of(Integer) }
     specify { expect(subject.power(1)).to eq(subject) }
     specify { expect(subject.power(2)).to eq(RubyUnits::Unit.new("1 m^2")) }
   end
@@ -2417,14 +2434,17 @@ describe "Unit Math" do
     it { expect(RubyUnits::Unit.new("5 mm").remainder(RubyUnits::Unit.new("2 mm"))).to eq(RubyUnits::Unit.new("1 mm")) }
     it { expect(RubyUnits::Unit.new("5 mm").remainder(RubyUnits::Unit.new("-2 mm"))).to eq(RubyUnits::Unit.new("1 mm")) }
     it { expect(RubyUnits::Unit.new("5 cm").remainder(RubyUnits::Unit.new("1 in"))).to eq(RubyUnits::Unit.new("2.46 cm")) }
+    it { expect(RubyUnits::Unit.new("9 deg").remainder(RubyUnits::Unit.new("3 deg"))).to eq(RubyUnits::Unit.new("0 deg")) }
     it { expect(RubyUnits::Unit.new(127).remainder(2)).to eq(1) }
     it { expect(RubyUnits::Unit.new(127).remainder(-2)).to eq(1) }
   end
 
   describe "#divmod" do
+    it { expect(RubyUnits::Unit.new(127).divmod(2)).to eq([63, RubyUnits::Unit.new(1)]) }
     it { expect(RubyUnits::Unit.new("5 mm").divmod(RubyUnits::Unit.new("2 mm"))).to eq([2, RubyUnits::Unit.new("1 mm")]) }
     it { expect(RubyUnits::Unit.new("5 mm").divmod(RubyUnits::Unit.new("-2 mm"))).to eq([-3, RubyUnits::Unit.new("-1 mm")]) }
     it { expect(RubyUnits::Unit.new("1 km").divmod(RubyUnits::Unit.new("2 m"))).to eq([500, RubyUnits::Unit.new("0 mm")]) }
+    it { expect(RubyUnits::Unit.new("5 deg").divmod(RubyUnits::Unit.new("1 deg"))).to eq([5, RubyUnits::Unit.new("0 deg")]) }
     it { expect { RubyUnits::Unit.new("1 m").divmod(RubyUnits::Unit.new("2 kg")) }.to raise_error(ArgumentError, "Incompatible Units ('1 m' not compatible with '2 kg')") }
   end
 

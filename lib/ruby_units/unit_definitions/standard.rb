@@ -365,14 +365,11 @@ RubyUnits::Unit.define("light-minute") do |lmin|
   lmin.aliases = %w[lmin light-minute]
 end
 
+# The light-year uses the Julian year of 365.25 days, not the year defined above
+# see https://en.wikipedia.org/wiki/Light-year
 RubyUnits::Unit.define("light-year") do |ly|
-  ly.definition = RubyUnits::Unit.new("1 y") * speed_of_light
+  ly.definition = RubyUnits::Unit.new("31557600 s") * speed_of_light
   ly.aliases = %w[ly light-year]
-end
-
-RubyUnits::Unit.define("parsec") do |parsec|
-  parsec.definition = RubyUnits::Unit.new("3.26163626 ly")
-  parsec.aliases = %w[pc parsec parsecs]
 end
 
 # once was '149597900000 m' but there appears to be a more accurate estimate according to wikipedia
@@ -380,6 +377,12 @@ end
 RubyUnits::Unit.define("AU") do |au|
   au.definition = RubyUnits::Unit.new("149597870700 m")
   au.aliases = %w[AU astronomical-unit]
+end
+
+# the distance at which one astronomical unit subtends an angle of one arcsecond
+RubyUnits::Unit.define("parsec") do |parsec|
+  parsec.definition = RubyUnits::Unit.new("1 AU") * (648_000 / Math::PI)
+  parsec.aliases = %w[pc parsec parsecs]
 end
 
 RubyUnits::Unit.define("redshift") do |red|

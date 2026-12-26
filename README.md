@@ -35,6 +35,39 @@ or add this to your `Gemfile`
 gem 'ruby-units'
 ```
 
+## RBS signatures
+
+The gem ships an initial RBS signature set for `RubyUnits::Unit`,
+`Unit::Definition`, the `Numeric`/`String`/`Array` conversion helpers, and
+selected `Date` and `Time` extensions. RBS is an optional development
+dependency, not a runtime dependency of the gem. To validate the signatures in
+this repository, install the optional dependencies and run:
+
+```sh
+bundle exec rake rbs:validate
+```
+
+To run the RSpec suite with RBS runtime checks on `RubyUnits` classes, run
+`bundle exec rake rbs:test`. This is separate from the normal test task and may
+report mismatches while the initial signatures are being refined. Tests that
+deliberately pass invalid types may also fail because the runtime checker can
+replace the method's own error. CI validates signatures on each supported Ruby
+version but does not run the runtime-checked suite.
+
+For type information on hover in VS Code, install the Steep extension
+(`soutaro.steep-vscode`) and the optional development dependencies with
+`bundle install`. The included `Steepfile` checks the Ruby files under `lib`
+using these signatures. Hover over recognized method calls to see their types.
+RSpec specs are not currently included in this Steep target. The initial
+signatures do not yet cover all implementation details, so Steep will report
+diagnostics in the gem itself.
+
+These signatures cover the common public API rather than every dynamically
+accepted input or internal helper. The variadic `Unit` constructor and
+coercion-heavy operations are intentionally broad. The standard `Time#+` and
+`Time#-` signatures also do not express the `DateTime` fallback for out-of-range
+results.
+
 ## Usage
 
 ```ruby
