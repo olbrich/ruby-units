@@ -19,6 +19,8 @@ RSpec.describe "Create some simple units" do
   describe RubyUnits::Unit.new("0") do
     it { is_expected.to be_a Numeric }
     it { is_expected.to be_an_instance_of Unit }
+    it { expect(subject.base_numerator).to be_nil }
+    it { expect(subject.base_denominator).to be_nil }
 
     describe "#scalar" do
       subject { super().scalar }
@@ -2096,6 +2098,7 @@ describe "Unit Math" do
 
       context "a unitless unit from another unitless unit" do
         specify { expect(RubyUnits::Unit.new("1") - RubyUnits::Unit.new("2")).to eq(-1) }
+        specify { expect(RubyUnits::Unit.new(0) - RubyUnits::Unit.new(1)).to be_an_instance_of(Integer) }
       end
     end
 
@@ -2201,6 +2204,7 @@ describe "Unit Math" do
       it { expect(RubyUnits::Unit.new("5 deg") % RubyUnits::Unit.new("1 deg")).to eq(RubyUnits::Unit.new("0 deg")) }
       it { expect(RubyUnits::Unit.new(127) % 2).to eq(1) }
       it { expect(RubyUnits::Unit.new(127) % -2).to eq(-1) }
+      it { expect(RubyUnits::Unit.new(127).modulo(2)).to eq(RubyUnits::Unit.new(1)) }
 
       it "raises and exception with incompatible units" do
         expect { RubyUnits::Unit.new("1 m") % RubyUnits::Unit.new("1 kg") }.to raise_error(ArgumentError, "Incompatible Units ('1 m' not compatible with '1 kg')")
@@ -2237,6 +2241,7 @@ describe "Unit Math" do
 
     specify { expect(subject.power(-1)).to eq(RubyUnits::Unit.new("1 1/m")) }
     specify { expect(subject.power(0)).to eq(1) }
+    specify { expect(subject.power(0)).to be_an_instance_of(Integer) }
     specify { expect(subject.power(1)).to eq(subject) }
     specify { expect(subject.power(2)).to eq(RubyUnits::Unit.new("1 m^2")) }
   end
@@ -2435,6 +2440,7 @@ describe "Unit Math" do
   end
 
   describe "#divmod" do
+    it { expect(RubyUnits::Unit.new(127).divmod(2)).to eq([63, RubyUnits::Unit.new(1)]) }
     it { expect(RubyUnits::Unit.new("5 mm").divmod(RubyUnits::Unit.new("2 mm"))).to eq([2, RubyUnits::Unit.new("1 mm")]) }
     it { expect(RubyUnits::Unit.new("5 mm").divmod(RubyUnits::Unit.new("-2 mm"))).to eq([-3, RubyUnits::Unit.new("-1 mm")]) }
     it { expect(RubyUnits::Unit.new("1 km").divmod(RubyUnits::Unit.new("2 m"))).to eq([500, RubyUnits::Unit.new("0 mm")]) }
