@@ -22,19 +22,19 @@ jobs:
       BUNDLE_WITHOUT: optional
       BUNDLE_WITH: rbs_check
     steps:
-    - uses: actions/checkout@v7.0.1
-    - uses: ruby/setup-ruby@v1
-      with:
-        ruby-version: ${{ matrix.ruby }}
-        bundler-cache: true
-    - name: Tests for Ruby ${{ matrix.ruby }}
-      run: bundle exec rake
-    - name: Validate RBS signatures
-      run: bundle exec rake rbs:validate
-    - uses: qltysh/qlty-action/coverage@v2
-      with:
-        token: ${{ secrets.QLTY_COVERAGE_TOKEN }}
-        files: coverage/.resultset.json
+      - uses: actions/checkout@v7.0.1
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: ${{ matrix.ruby }}
+          bundler-cache: true
+      - name: Tests for Ruby ${{ matrix.ruby }}
+        run: bundle exec rake
+      - name: Validate RBS signatures
+        run: bundle exec rake rbs:validate
+      - uses: qltysh/qlty-action/coverage@v2
+        with:
+          token: ${{ secrets.QLTY_COVERAGE_TOKEN }}
+          files: coverage/.resultset.json
 
   yard:
     runs-on: ubuntu-latest
