@@ -10,6 +10,8 @@
   "gibi" => [%w[Gi Gibi gibi], 2**30],
   "mebi" => [%w[Mi Mebi mebi], 2**20],
   "kibi" => [%w[Ki Kibi kibi], 2**10],
+  "quetta" => [%w[Q Quetta quetta], 1e30],
+  "ronna" => [%w[R Ronna ronna], 1e27],
   "yotta" => [%w[Y Yotta yotta], 1e24],
   "zetta" => [%w[Z Zetta zetta], 1e21],
   "exa" => [%w[E Exa exa], 1e18],
@@ -30,7 +32,9 @@
   "femto" => [%w[f Femto femto], Rational(1, 1e15)],
   "atto" => [%w[a Atto atto], Rational(1, 1e18)],
   "zepto" => [%w[z Zepto zepto], Rational(1, 1e21)],
-  "yocto" => [%w[y Yocto yocto], Rational(1, 1e24)]
+  "yocto" => [%w[y Yocto yocto], Rational(1, 1e24)],
+  "ronto" => [%w[r Ronto ronto], Rational(1, 10**27)],
+  "quecto" => [%w[q Quecto quecto], Rational(1, 10**30)]
 }.each do |name, definition|
   RubyUnits::Unit.define(name) do |unit|
     aliases, scalar = definition
