@@ -20,14 +20,14 @@ module RubyUnits
       #
       # @param [Array<RubyUnits::Unit, Numeric, Symbol, Hash>] args Arguments passed to Time.at
       # @return [::Time] A Time object at that many seconds since epoch
-      def at(*args, **)
+      def at(*args, **kwargs)
         first_arg = args.first
         return super unless first_arg.is_a?(RubyUnits::Unit)
 
         time_in_seconds = calculate_time_in_seconds(first_arg, args[1], args[2])
         remaining_args = build_remaining_args(args)
 
-        super(time_in_seconds, *remaining_args, **)
+        super(time_in_seconds, *remaining_args, **kwargs)
       end
 
       # Calculate a future time by adding a duration to the current time.
