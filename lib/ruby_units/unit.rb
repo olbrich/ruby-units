@@ -39,8 +39,13 @@ module RubyUnits
 
       private
 
-      attr_writer :definitions, :prefix_values, :prefix_map, :unit_map, :unit_values
+      attr_writer :definitions,
+                  :prefix_values,
+                  :prefix_map,
+                  :unit_map,
+                  :unit_values
     end
+
     self.definitions = {}
     self.prefix_values = {}
     self.prefix_map = {}
@@ -48,8 +53,10 @@ module RubyUnits
     self.unit_values = {}
     @unit_regex = nil
     @unit_match_regex = nil
-    UNITY = "<1>"
+    UNITY = "<1>".dedup
     UNITY_ARRAY = [UNITY].freeze
+    @term_cache_mutex = Mutex.new
+    @term_array_cache = { UNITY_ARRAY => UNITY_ARRAY }.freeze
 
     SIGN_REGEX = /(?:[+-])?/ # +, -, or nothing
 
@@ -226,6 +233,36 @@ module RubyUnits
       true
     end
 
+    # By always using a frozen array of frozen / interned strings we can cache them safely and avoid creating duplicate
+    # arrays for every instance of a Unit that uses them. This improves performance and memory usage since most of these
+    # arrays are going to be in a bounded set of possible values.
+    #
+    # @param [Array<String>] terms
+    # @return [Array<String>]
+    def self.canonical_terms(terms)
+      # 1. Fast path: already our canonical frozen Array (0 allocations, 0 locks)
+      return terms if terms.frozen? && terms.all?(&:frozen?) && @term_array_cache.key?(terms)
+
+      # Snapshot the immutable cache for lock-free lookup
+      cache = @term_array_cache
+
+      # Intern all the terms and freeze the resulting array
+      normalized = terms.map(&:dedup).freeze
+
+      # 3. Lock-free read against immutable cache
+      cached = cache[normalized]
+      return cached if cached
+
+      # 4. Copy-on-Write update under Mutex on cache miss
+      @term_cache_mutex.synchronize do
+        cached = @term_array_cache[normalized]
+        return cached if cached
+
+        @term_array_cache = @term_array_cache.merge(normalized => normalized).freeze
+        normalized
+      end
+    end
+
     # determine if a unit is already defined
     # @param [String] unit
     # @return [Boolean]
@@ -310,6 +347,8 @@ module RubyUnits
     def self.clear_cache # rubocop:disable Naming/PredicateMethod
       cached.clear
       base_unit_cache.clear
+      @term_array_cache = { UNITY_ARRAY => UNITY_ARRAY }.freeze
+      @term_cache_mutex = Mutex.new
       new(1)
       true
     end
@@ -600,10 +639,10 @@ module RubyUnits
     # @return [Numeric]
     attr_reader :scalar
 
-    # @return [Array]
+    # @return [Array<String>] frozen unit tokens
     attr_reader :numerator
 
-    # @return [Array]
+    # @return [Array<String>] frozen unit tokens
     attr_reader :denominator
 
     # @deprecated Use {#compatible?} or {#kind} instead.
@@ -2033,13 +2072,17 @@ module RubyUnits
       value
     end
 
-    # Validate unit array parameter (numerator or denominator)
+    # Validate unit array parameter (numerator or denominator).
+    # The passed unit array must be a native Array of native Strings
+    #
     # @param [Object] value
     # @param [Symbol] param_name
     # @return [Array<String>]
     # @raise [ArgumentError] if value is not an array of strings
     def validate_unit_array(value, param_name)
-      raise ArgumentError, ":#{param_name} must be an Array<String>" unless value.is_a?(Array) && value.all?(String)
+      raise ArgumentError, ":#{param_name} must be an Array<String>" unless
+        value.instance_of?(::Array) &&
+        value.all? { _1.instance_of?(::String) } # rubocop:disable Style/PredicateWithKind
 
       value
     end
@@ -2081,6 +2124,9 @@ module RubyUnits
     # @param [Array] options original options passed to initialize
     # @return [void]
     def finalize_initialization(options)
+      # necessary to work around subtle differences between MRI and JRuby
+      @numerator = self.class.canonical_terms(@numerator)
+      @denominator = self.class.canonical_terms(@denominator)
       update_base_scalar
       validate_temperature
       cache_unit_if_needed(options)
