@@ -125,6 +125,45 @@ and zero-comparison behavior. Units and plain numbers are distinct keys.
 Units are not yet fully immutable: avoid changing a Unit or its exposed
 internal values after using it as a Hash key or Set member.
 
+### Value objects and immutability
+
+The goal is for Units to be immutable value objects. The current status of each
+part of the contract is:
+
+- **Implemented: key comparison.** The Hash and Set key semantics described
+  above are in place, and ordinary `==` retains its existing behavior. Key
+  stability is not yet guaranteed, because Units can still be mutated.
+- **Implemented: equivalent representations.** Equivalent quantities can use
+  different display units: converting `1 m` to centimeters gives `100 cm`
+  without changing the original. Neither a distinct object nor reuse is
+  guaranteed; reuse must preserve the observable representation. Currently,
+  `dup` and `clone` return the original Unit, so they do not isolate it from
+  mutation. Once Units are immutable, they and no-op operations may safely
+  return the original.
+- **Not yet guaranteed: stable values.** A published Unit's quantity,
+  dimensions, equality, and hash must not change through public operations,
+  returned values, constructor inputs, or registry changes. Arithmetic and
+  conversion must not modify their operands. Public `Unit#copy` and exposed
+  mutable data currently permit changes.
+- **Not yet implemented: input ownership.** Caller-owned inputs must not be
+  frozen, and mutable inputs must not be retained in a way that lets callers
+  change a Unit. Numeric scalars that cannot be safely owned will be rejected
+  without silently freezing caller-owned values or losing precision. Currently,
+  constructor arrays and custom scalars can be frozen or shared with callers.
+- **Not yet guaranteed: formatting safety.** Formatting must honor its
+  arguments and configuration without exposing mutable caches. Configuration
+  may change presentation, but not a Unit's quantity or hash. Cached output
+  can currently be changed by callers and can ignore formatting arguments.
+- **Not yet implemented: definition lifecycle.** Definition changes are to be
+  limited to a setup phase that resolves dependent definitions before
+  publication. Later additions must not change existing definitions or parsing
+  meanings. Runtime redefinition is currently allowed and does not recompute
+  dependent definitions.
+
+The mutability of returned formatted strings and the migration details for
+registry changes are still undecided. See [Deprecations](#deprecations) for
+the planned transition away from `Unit#copy`.
+
 ### Unit Math
 
 ```text
@@ -438,6 +477,12 @@ Unit.new('0 tempC') + Unit.new('100 degC') #=> Unit.new('100 tempC')
 
 It is possible to define new units or redefine existing ones.
 
+> **Warning:** Definitions are mutable global state. Changing or removing them
+> can affect existing Units and invalidate Hash/Set keys; dependent definitions
+> are not automatically recalculated. Prefer configuring definitions before
+> using Units. The planned [immutability contract](#value-objects-and-immutability)
+> will restrict these changes, but those restrictions are not yet implemented.
+
 #### Define New Unit
 
 The easiest approach is to define a unit in terms of other units using the block
@@ -591,6 +636,30 @@ creation and garbage collection of a lot of intermediate objects during
 calculations. This in turn can have a negative impact on performance. The design
 of ruby-units has emphasized accuracy over speed. YMMV if you are doing a lot of
 math involving units.
+
+## Deprecations
+
+The following are deprecated and currently emit warnings:
+
+- **`Unit#signature`:** The numeric signature is an internal dimensional
+  encoding whose values can change; relying on or persisting it is unsafe.
+  Use `compatible?` to compare dimensions or `kind` for a named classification.
+  There is no direct replacement for persisting the numeric signature. No
+  removal release has been specified.
+- **Boolean `separator` configuration:** `true` and `false`, whether passed to
+  `RubyUnits::Configuration.new(separator: ...)` or assigned to
+  `config.separator`, are deprecated in favor of clearer named settings. Use
+  `:space` instead of `true` and `:none` instead of `false`. No removal release
+  has been specified.
+
+### Planned deprecation
+
+- **`Unit#copy`:** This method mutates an existing Unit, which can invalidate
+  Hash/Set keys and leave formatted output stale. It is not deprecated yet, but
+  is planned to be deprecated before removal in a major release. Construct a
+  new value with `Unit.new(other)` and replace the caller's reference instead;
+  this does not mutate other references, and the new Unit may currently share
+  mutable internal data.
 
 ## Support Policy
 
