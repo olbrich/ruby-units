@@ -33,6 +33,19 @@ RSpec.describe "Parsing" do
       it { expect { RubyUnits::Unit.new("+0.1.") }.to raise_error(ArgumentError) }
     end
 
+    context "with a number in the denominator" do
+      it { expect(RubyUnits::Unit.new("60 mi/2 h")).to have_attributes(scalar: 30, units: "mi/h") }
+      it { expect(RubyUnits::Unit.new("10 mg/4 ml")).to have_attributes(scalar: 5/2r, units: "mg/ml") }
+      it { expect(RubyUnits::Unit.new("-10 mg/4 ml")).to have_attributes(scalar: -5/2r, units: "mg/ml") }
+      it { expect(RubyUnits::Unit.new("10.0 mg/4.0 ml")).to have_attributes(scalar: 5/2r, units: "mg/ml") }
+      it { expect(RubyUnits::Unit.new("10 mg/2.5 ml")).to have_attributes(scalar: 4, units: "mg/ml") }
+      it { expect(RubyUnits::Unit.new("1/2 mg/3 ml")).to have_attributes(scalar: 1/6r, units: "mg/ml") }
+      it { expect(RubyUnits::Unit.new("mg/4 ml")).to have_attributes(scalar: 1/4r, units: "mg/ml") }
+      it { expect(RubyUnits::Unit.new("1 m/2")).to have_attributes(scalar: 1/2r, units: "m") }
+      it { expect(RubyUnits::Unit.new("10 mg/4 ml")).to eq(RubyUnits::Unit.new("10 mg") / RubyUnits::Unit.new("4 ml")) }
+      it { expect { RubyUnits::Unit.new("10 mg/0 ml") }.to raise_error(ZeroDivisionError) }
+    end
+
     context "with Fractions" do
       it { expect(RubyUnits::Unit.new("1/1").scalar).to be(1) }
       it { expect(RubyUnits::Unit.new("-1/1").scalar).to be(-1) }
