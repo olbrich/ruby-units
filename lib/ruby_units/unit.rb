@@ -2274,7 +2274,8 @@ module RubyUnits
                         unit_class.normalize_to_i(unit_class.parse_number(bottom_scalar))
                       end
 
-      @scalar /= bottom_scalar
+      # `quo` keeps the fraction when both numbers are integers
+      @scalar = unit_class.normalize_to_i(@scalar.quo(bottom_scalar))
 
       @numerator ||= UNITY_ARRAY
       @denominator ||= UNITY_ARRAY
