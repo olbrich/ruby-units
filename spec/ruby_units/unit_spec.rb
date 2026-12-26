@@ -1538,7 +1538,7 @@ describe Unit do
     describe "#to_yaml" do
       subject { super().to_yaml }
 
-      it { is_expected.to match(%r{--- !ruby/object:RubyUnits::Unit}) }
+      it { is_expected.to include("--- !ruby/object:RubyUnits::Unit") }
     end
   end
 
@@ -2028,7 +2028,7 @@ describe "Unit Math" do
       end
 
       context "between two temperatures" do
-        specify { expect { (RubyUnits::Unit.new("100 tempK") + RubyUnits::Unit.new("100 tempK")) }.to raise_error(ArgumentError, "Cannot add two temperatures") }
+        specify { expect { RubyUnits::Unit.new("100 tempK") + RubyUnits::Unit.new("100 tempK") }.to raise_error(ArgumentError, "Cannot add two temperatures") }
       end
 
       context "between a temperature and a degree" do
@@ -2080,7 +2080,7 @@ describe "Unit Math" do
       end
 
       context "between a degree and a temperature" do
-        specify { expect { (RubyUnits::Unit.new("100 degK") - RubyUnits::Unit.new("100 tempK")) }.to raise_error(ArgumentError, "Cannot subtract a temperature from a differential degree unit") }
+        specify { expect { RubyUnits::Unit.new("100 degK") - RubyUnits::Unit.new("100 tempK") }.to raise_error(ArgumentError, "Cannot subtract a temperature from a differential degree unit") }
       end
 
       context "a unitless unit from another unitless unit" do
