@@ -37,4 +37,9 @@ RSpec.describe "Parsing with BigDecimal enabled" do
     expect(u.scalar).to be_a(BigDecimal)
     expect(u.convert_to("mg").scalar).to eq(BigDecimal("3500"))
   end
+
+  it "keeps the fraction when the denominator has a number" do
+    expect(RubyUnits::Unit.new("10 mg/4 ml").scalar).to eq(BigDecimal("2.5"))
+    expect(RubyUnits::Unit.new("1.5 mg/4 ml").scalar).to eq(BigDecimal("0.375"))
+  end
 end
