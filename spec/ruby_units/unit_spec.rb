@@ -654,7 +654,7 @@ RSpec.describe "Create some simple units" do
       subject { super().scalar }
 
       it { is_expected.to be_a(Numeric) }
-      it { is_expected.to eq(5_025_067/3600000r) }
+      it { is_expected.to eq(502_567/360000r) }
     end
 
     describe "#units" do

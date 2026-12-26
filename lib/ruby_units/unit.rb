@@ -80,8 +80,8 @@ module RubyUnits
     # but we accept 'stones' anyway.
     STONE_LB_UNIT_REGEX = /(?:sts?|stones?)+[\s,]*(?<pounds>#{RATIONAL_NUMBER}|#{UNSIGNED_INTEGER_REGEX})\s*(?:#|lbs?|pounds?|pound-mass)*/
     STONE_LB_REGEX = /(?<stone>#{INTEGER_REGEX})\s*#{STONE_LB_UNIT_REGEX}/
-    # Time formats: 12:34:56,78, (hh:mm:ss,msec) etc.
-    TIME_REGEX = /(?<hour>\d+):(?<min>\d+):?(?:(?<sec>\d+))?(?:[.](?<msec>\d+))?/
+    # Time formats: 12:34:56.78, (hh:mm:ss.fraction) etc.
+    TIME_REGEX = /(?<hour>\d+):(?<min>\d+):?(?:(?<sec>\d+))?(?:[.](?<fraction>\d+))?/
     # Complex numbers: 1+2i, 1.0+2.0i, -1-1i, etc.
     COMPLEX_NUMBER = /(?<real>#{SCI_NUMBER})?(?<imaginary>#{SCI_NUMBER})i\b/
     # Any Complex, Rational, or scientific number
@@ -2197,13 +2197,13 @@ module RubyUnits
       unit_string.gsub!(/[<>]/, "")
 
       if (match = unit_string.match(TIME_REGEX))
-        hours, minutes, seconds, milliseconds = match.values_at(:hour, :min, :sec, :msec)
-        raise ArgumentError, "Invalid Duration" if [hours, minutes, seconds, milliseconds].all?(&:nil?)
+        hours, minutes, seconds, fraction = match.values_at(:hour, :min, :sec, :fraction)
+        raise ArgumentError, "Invalid Duration" if [hours, minutes, seconds, fraction].all?(&:nil?)
 
         return copy(unit_class.new("#{hours || 0} hours") +
                     unit_class.new("#{minutes || 0} minutes") +
                     unit_class.new("#{seconds || 0} seconds") +
-                    unit_class.new("#{milliseconds || 0} milliseconds"))
+                    unit_class.new(Rational("0.#{fraction || 0}"), "seconds"))
       end
 
       # feet -- 6'5"

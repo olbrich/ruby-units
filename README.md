@@ -291,7 +291,7 @@ Time.in('2 hours')  #=> 2 hours from now
 
 #### Duration Formats
 
-Durations may be entered as `HH:MM:SS, usec`. Their displayed units can vary:
+Durations may be entered as `HH:MM:SS.fraction`. Their displayed units can vary:
 
 ```ruby
 Unit.new('1:00')     #=> 1 h
