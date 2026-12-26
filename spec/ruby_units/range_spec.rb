@@ -2,7 +2,7 @@
 
 RSpec.describe Range do
   describe "of integer units" do
-    subject { (RubyUnits::Unit.new("1 mm")..RubyUnits::Unit.new("3 mm")) }
+    subject { RubyUnits::Unit.new("1 mm")..RubyUnits::Unit.new("3 mm") }
 
     it { is_expected.to include(RubyUnits::Unit.new("2 mm")) }
 
@@ -18,7 +18,7 @@ RSpec.describe Range do
   end
 
   describe "of floating point units" do
-    subject { (RubyUnits::Unit.new("1.5 mm")..RubyUnits::Unit.new("3.5 mm")) }
+    subject { RubyUnits::Unit.new("1.5 mm")..RubyUnits::Unit.new("3.5 mm") }
 
     it { is_expected.to include(RubyUnits::Unit.new("2.0 mm")) }
     specify { expect { subject.to_a }.to raise_exception(ArgumentError, "Non Integer Scalar") }
