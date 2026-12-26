@@ -56,9 +56,9 @@ module RubyUnits
     # regex for matching an integer number but not a fraction
     INTEGER_DIGITS_REGEX = %r{(?<!/)\d+(?!/)} # 1, 2, 3, but not 1/2 or -1
     INTEGER_REGEX = /(#{SIGN_REGEX}#{INTEGER_DIGITS_REGEX})/ # -1, 1, +1, but not 1/2
-    UNSIGNED_INTEGER_REGEX = /((?<!-)#{INTEGER_DIGITS_REGEX})/ # 1, 2, 3, but not -1
     DIGITS_REGEX = /\d+/ # 0, 1, 2, 3
     DECIMAL_REGEX = /\d*[.]?#{DIGITS_REGEX}/ # 1, 0.1, .1
+    UNSIGNED_DECIMAL_REGEX = %r{((?<!-)#{DECIMAL_REGEX}(?!/))} # 1, 0.1, .1, but not -1 or 1/2
     # Rational number, including improper fractions: 1 2/3, -1 2/3, 5/3, etc.
     RATIONAL_NUMBER = %r{\(?(?:(?<proper>#{SIGN_REGEX}#{DECIMAL_REGEX})[ -])?(?<numerator>#{SIGN_REGEX}#{DECIMAL_REGEX})/(?<denominator>#{SIGN_REGEX}#{DECIMAL_REGEX})\)?} # 1 2/3, -1 2/3, 5/3, 1-2/3, (1/2) etc.
     # Scientific notation: 1, -1, +1, 1.2, +1.2, -1.2, 123.4E5, +123.4e5,
@@ -72,13 +72,13 @@ module RubyUnits
     # ideally we would like to generate this regex from the alias for a 'pound'
     # and 'ounce', but they aren't defined at the point in the code where we
     # need this regex.
-    LBS_OZ_UNIT_REGEX = /(?:#|lbs?|pounds?|pound-mass)+[\s,]*(?<oz>#{RATIONAL_NUMBER}|#{UNSIGNED_INTEGER_REGEX})\s*(?:ozs?|ounces?)/
+    LBS_OZ_UNIT_REGEX = /(?:#|lbs?|pounds?|pound-mass)+[\s,]*(?<oz>#{RATIONAL_NUMBER}|#{UNSIGNED_DECIMAL_REGEX})\s*(?:ozs?|ounces?)/
     LBS_OZ_REGEX = /(?<pounds>#{INTEGER_REGEX})\s*#{LBS_OZ_UNIT_REGEX}/
     # ideally we would like to generate this regex from the alias for a 'stone'
     # and 'pound', but they aren't defined at the point in the code where we
     # need this regex. also note that the plural of 'stone' is still 'stone',
     # but we accept 'stones' anyway.
-    STONE_LB_UNIT_REGEX = /(?:sts?|stones?)+[\s,]*(?<pounds>#{RATIONAL_NUMBER}|#{UNSIGNED_INTEGER_REGEX})\s*(?:#|lbs?|pounds?|pound-mass)*/
+    STONE_LB_UNIT_REGEX = /(?:sts?|stones?)+[\s,]*(?<pounds>#{RATIONAL_NUMBER}|#{UNSIGNED_DECIMAL_REGEX})\s*(?:#|lbs?|pounds?|pound-mass)*/
     STONE_LB_REGEX = /(?<stone>#{INTEGER_REGEX})\s*#{STONE_LB_UNIT_REGEX}/
     # Time formats: 12:34:56.78, (hh:mm:ss.fraction) etc.
     TIME_REGEX = /(?<hour>\d+):(?<min>\d+):?(?:(?<sec>\d+))?(?:[.](?<fraction>\d+))?/
