@@ -14,11 +14,9 @@ group :optional do
   end
   gem "redcarpet", platform: :mri # redcarpet doesn't support jruby
   gem "reek"
-  gem "ruby-lsp"
   gem "ruby-maven", platform: :jruby
   gem "ruby-prof", platform: :mri
   gem "simplecov-html"
-  gem "solargraph"
   gem "steep"
   gem "terminal-notifier"
   gem "terminal-notifier-guard"
