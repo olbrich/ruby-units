@@ -2270,6 +2270,18 @@ describe "Unit Math" do
     specify { expect { subject.root(0) }.to raise_error(ArgumentError, "0th root undefined") }
     specify { expect(subject.root(1)).to eq(subject) }
     specify { expect(RubyUnits::Unit.new("1 m^2").root(2)).to eq(RubyUnits::Unit.new("1 m")) }
+    specify { expect(RubyUnits::Unit.new("16 km^2").root(2)).to be_same_as(RubyUnits::Unit.new("4 km")) }
+    specify { expect(RubyUnits::Unit.new("16 kg^2*km^2/min^2").root(2)).to be_same_as(RubyUnits::Unit.new("4 kg*km/min")) }
+
+    context "when the units have a root only in base units" do
+      specify { expect(RubyUnits::Unit.new("4 hectare").root(2)).to eq(RubyUnits::Unit.new("200 m")) }
+      specify { expect(RubyUnits::Unit.new("4 1/hectare").root(2)).to eq(RubyUnits::Unit.new("0.02 1/m")) }
+      specify { expect(RubyUnits::Unit.new("1 hectare").root(-2)).to eq(RubyUnits::Unit.new("0.01 1/m")) }
+      specify { expect(RubyUnits::Unit.new("9 J/kg").root(2)).to eq(RubyUnits::Unit.new("3 m/s")) }
+      specify { expect(RubyUnits::Unit.new("90 km*cm").root(2)).to eq(RubyUnits::Unit.new("30 m")) }
+      specify { expect(RubyUnits::Unit.new("8 l").root(3)).to be_within(RubyUnits::Unit.new("1e-12 m")).of(RubyUnits::Unit.new("0.2 m")) }
+      specify { expect(RubyUnits::Unit.new("16 percent").root(2)).to eq(0.4) }
+    end
   end
 
   describe "#inverse" do
