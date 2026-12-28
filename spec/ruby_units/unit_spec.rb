@@ -2435,6 +2435,22 @@ describe "Unit Math" do
     specify { expect { RubyUnits::Unit.new("1.5 mm").pred }.to raise_error(ArgumentError, "Non Integer Scalar") }
   end
 
+  describe "modulo and remainder with temperatures" do
+    let(:temperature) { RubyUnits::Unit.new("10 tempC") }
+    let(:difference) { RubyUnits::Unit.new("3 degC") }
+
+    it { expect { temperature % RubyUnits::Unit.new("3 tempC") }.to raise_error(ArgumentError, "Cannot divide with temperatures") }
+    it { expect { temperature % difference }.to raise_error(ArgumentError, "Cannot divide with temperatures") }
+    it { expect { difference % "0 tempK" }.to raise_error(ArgumentError, "Cannot divide with temperatures") }
+    it { expect { temperature.modulo("0 tempC") }.to raise_error(ArgumentError, "Cannot divide with temperatures") }
+    it { expect { temperature.remainder(difference) }.to raise_error(ArgumentError, "Cannot divide with temperatures") }
+    it { expect { difference.remainder("10 tempC") }.to raise_error(ArgumentError, "Cannot divide with temperatures") }
+
+    it { expect(RubyUnits::Unit.new("10 degC") % difference).to eq(RubyUnits::Unit.new("1 degC")) }
+    it { expect(RubyUnits::Unit.new("10 degC").remainder(difference)).to eq(RubyUnits::Unit.new("1 degC")) }
+    it { expect { difference % "0 degC" }.to raise_error(ZeroDivisionError) }
+  end
+
   describe "#remainder" do
     it { expect { RubyUnits::Unit.new("5 mm").remainder(2) }.to raise_error(ArgumentError, "Incompatible Units ('5 mm' not compatible with '2')") }
     it { expect { RubyUnits::Unit.new("5 mm").remainder(RubyUnits::Unit.new("2 kg")) }.to raise_error(ArgumentError, "Incompatible Units ('5 mm' not compatible with '2 kg')") }
