@@ -548,6 +548,11 @@ RSpec.describe "Create some simple units" do
     it { is_expected.to have_attributes(scalar: -6.359375, units: "lbs", kind: :mass) }
   end
 
+  describe "6lbs 5.5oz" do
+    it { expect(RubyUnits::Unit.new("6lbs 5.5oz").convert_to("oz").scalar).to be_within(0.0001).of(101.5) }
+    it { expect(RubyUnits::Unit.new("-6 lbs, .5 oz").convert_to("oz").scalar).to be_within(0.0001).of(-96.5) }
+  end
+
   # temperature
   describe RubyUnits::Unit.new("100 tempC") do
     it { is_expected.to be_an_instance_of Unit }
@@ -2001,7 +2006,9 @@ describe "Unit Conversions" do
       ["14 st 4", "200 lbs"],
       ["14 stone, 4 pounds", "200 lbs"],
       ["-14 stone, 4 pounds", "-200 lbs"],
-      ["14 st, 4 lbs", "200 lbs"]
+      ["14 st, 4 lbs", "200 lbs"],
+      ["14 stone 4.5", "200.5 lbs"],
+      ["-14 stone 4.5 lbs", "-200.5 lbs"]
     ].each do |stone, pounds|
       specify { expect(RubyUnits::Unit.new(stone).convert_to("lbs")).to eq(RubyUnits::Unit.new(pounds)) }
     end
