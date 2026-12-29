@@ -233,6 +233,18 @@ module RubyUnits
       definitions.values.any? { _1.aliases.include?(unit) }
     end
 
+    # Check whether a string can be parsed as a unit or quantity.
+    # @param [String] input
+    # @return [Boolean]
+    def self.valid?(input)
+      return false unless input.is_a?(String)
+
+      new(input)
+      true
+    rescue ArgumentError, ZeroDivisionError
+      false
+    end
+
     # return the unit definition for a unit
     # @param unit_name [String]
     # @return [RubyUnits::Unit::Definition, nil]

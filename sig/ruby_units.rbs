@@ -49,6 +49,7 @@ module RubyUnits
     end
 
     def self.defined?: (String unit) -> bool
+    def self.valid?: (String input) -> bool
     def self.definition: (String unit_name) -> Definition?
     def self.define: (Definition unit_definition) -> Definition
                    | (String unit_name) { (Definition) -> void } -> Definition
