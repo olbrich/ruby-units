@@ -1195,7 +1195,13 @@ module RubyUnits
 
         terms.flat_map { |term, count| term * ((count / exponent) + (count % exponent)) }
       end
-      unit_class.new(unit_class.eliminate_terms(@scalar**Rational(1, exponent), result_numerator, result_denominator))
+
+      opts = unit_class.eliminate_terms(
+        @scalar**Rational(1, exponent),
+        result_numerator,
+        result_denominator
+      )
+      unit_class.new(opts)
     end
 
     # returns inverse of Unit (1/unit)
