@@ -1981,6 +1981,20 @@ describe "Unit Conversions" do
     ].each do |feet_in, formatted|
       specify { expect(RubyUnits::Unit.new(feet_in).to_s(:ft)).to eq(formatted) }
     end
+
+    # When the fractional inch part rationalizes to 1, it must carry into
+    # inches (and into feet when inches reach 12) instead of rendering "11-1/1\"".
+    [
+      ["11.99995 in", %(1'0")],
+      ["12.99995 in", %(1'1")],
+      ["23.99995 in", %(2'0")],
+      ["-11.99995 in", %(-1'0")],
+      ["119999/10000 in", %(1'0")]
+    ].each do |inches, formatted|
+      specify { expect(RubyUnits::Unit.new(inches).to_s(:ft)).to eq(formatted) }
+    end
+
+    specify { expect(RubyUnits::Unit.new("11.999 in").to_s(:ft, precision: 0.01)).to eq(%(1'0")) }
   end
 
   describe "pound-ounce conversions" do
@@ -1998,6 +2012,17 @@ describe "Unit Conversions" do
       specify { expect(RubyUnits::Unit.new(ounces).convert_to("lbs")).to eq(RubyUnits::Unit.new(pounds)) }
       specify { expect(RubyUnits::Unit.new(ounces).to_s(:lbs)).to eq(pounds) }
     end
+
+    [
+      ["15.99995 oz", "1 lbs 0 oz"],
+      ["16.99995 oz", "1 lbs 1 oz"],
+      ["31.99995 oz", "2 lbs 0 oz"],
+      ["-15.99995 oz", "-1 lbs 0 oz"]
+    ].each do |ounces, formatted|
+      specify { expect(RubyUnits::Unit.new(ounces).to_s(:lbs)).to eq(formatted) }
+    end
+
+    specify { expect(RubyUnits::Unit.new("15.999 oz").to_s(:lbs, precision: 0.01)).to eq("1 lbs 0 oz") }
   end
 
   describe "stone-pound conversions" do
@@ -2015,6 +2040,17 @@ describe "Unit Conversions" do
     it { expect(RubyUnits::Unit.new("200 lbs").to_s(:stone)).to eq "14 stone 4 lbs" }
     it { expect(RubyUnits::Unit.new("-200 lbs").to_s(:stone)).to eq "-14 stone 4 lbs" }
     it { expect(RubyUnits::Unit.new("-14 stone, 4 1/2 lbs")).to eq RubyUnits::Unit.new("-200.5 lbs") }
+
+    [
+      ["13.99995 lbs", "1 stone 0 lbs"],
+      ["14.99995 lbs", "1 stone 1 lbs"],
+      ["27.99995 lbs", "2 stone 0 lbs"],
+      ["-13.99995 lbs", "-1 stone 0 lbs"]
+    ].each do |lbs, formatted|
+      specify { expect(RubyUnits::Unit.new(lbs).to_s(:stone)).to eq(formatted) }
+    end
+
+    specify { expect(RubyUnits::Unit.new("13.999 lbs").to_s(:stone, precision: 0.01)).to eq("1 stone 0 lbs") }
   end
 end
 
