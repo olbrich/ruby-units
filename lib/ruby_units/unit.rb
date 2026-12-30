@@ -1067,10 +1067,9 @@ module RubyUnits
     #
     # @param [Unit] other
     # @return [Unit]
-    # @raise [ArgumentError] if units are not compatible
+    # @raise [ArgumentError] if units are incompatible or either is an absolute temperature
     def remainder(other)
-      ensure_compatible_with(other)
-      other = other.to_unit
+      other = remainder_divisor(other)
       # Use the scalars directly when both are in the same units, so that a
       # Float base unit conversion (e.g. degrees to radians) does not add error.
       return with_new_scalar(scalar.remainder(other.scalar)) if units == other.units
@@ -1092,10 +1091,9 @@ module RubyUnits
     #
     # @param [Unit] other
     # @return [Integer]
-    # @raise [ArgumentError] if units are not compatible
+    # @raise [ArgumentError] if units are incompatible or either is an absolute temperature
     def %(other)
-      ensure_compatible_with(other)
-      other = other.to_unit
+      other = remainder_divisor(other)
       # Use the scalars directly when both are in the same units, so that a
       # Float base unit conversion (e.g. degrees to radians) does not add error.
       return with_new_scalar(scalar % other.scalar) if units == other.units
@@ -1705,6 +1703,14 @@ module RubyUnits
     # @raise [ArgumentError] if units are not compatible
     def ensure_compatible_with(other)
       raise ArgumentError, "Incompatible Units ('#{self}' not compatible with '#{other}')" unless compatible_with?(other)
+    end
+
+    def remainder_divisor(other)
+      ensure_compatible_with(other)
+      divisor = other.to_unit
+      raise ArgumentError, "Cannot divide with temperatures" if temperature? || divisor.temperature?
+
+      divisor
     end
 
     # Validate that a time_point is a Time, Date, or DateTime
