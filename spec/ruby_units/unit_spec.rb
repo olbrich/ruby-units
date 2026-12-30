@@ -524,6 +524,20 @@ RSpec.describe "Create some simple units" do
   end
 
   # pound/ounces form
+  describe "pounds and ounces" do
+    ["1 lbslbs 5 oz", "1lbs ,,,,,,, 5oz", "1lb,,5oz", "1lb 5ozoz"].each do |weight|
+      it "rejects #{weight}" do
+        expect { RubyUnits::Unit.new(weight) }.to raise_error(ArgumentError, /Unit not recognized/)
+      end
+    end
+
+    ["1lb5oz", "1 lb, 5 oz", "1 pound , 5 ounces"].each do |weight|
+      it "parses #{weight}" do
+        expect(RubyUnits::Unit.new(weight)).to eq(RubyUnits::Unit.new("21 oz"))
+      end
+    end
+  end
+
   describe "6lbs 5oz" do
     subject(:unit) { RubyUnits::Unit.new("6lbs 5oz") }
 

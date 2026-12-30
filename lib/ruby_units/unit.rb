@@ -72,8 +72,8 @@ module RubyUnits
     # ideally we would like to generate this regex from the alias for a 'pound'
     # and 'ounce', but they aren't defined at the point in the code where we
     # need this regex.
-    LBS_OZ_UNIT_REGEX = /(?:#|lbs?|pounds?|pound-mass)+[\s,]*(?<oz>#{RATIONAL_NUMBER}|#{UNSIGNED_DECIMAL_REGEX})\s*(?:ozs?|ounces?)/
-    LBS_OZ_REGEX = /(?<pounds>#{INTEGER_REGEX})\s*#{LBS_OZ_UNIT_REGEX}/
+    LBS_OZ_UNIT_REGEX = /(?:#|lbs?|pounds?|pound-mass)(?<separator>[\s,]*)(?<oz>#{RATIONAL_NUMBER}|#{UNSIGNED_DECIMAL_REGEX})\s*(?:ozs?|ounces?)/
+    LBS_OZ_REGEX = /\A\s*(?<pounds>#{INTEGER_REGEX})\s*#{LBS_OZ_UNIT_REGEX}\s*\z/
     # ideally we would like to generate this regex from the alias for a 'stone'
     # and 'pound', but they aren't defined at the point in the code where we
     # need this regex. also note that the plural of 'stone' is still 'stone',
@@ -2225,6 +2225,9 @@ module RubyUnits
 
       # weight -- 8 lbs 12 oz
       if (match = unit_string.match(LBS_OZ_REGEX))
+        # Reject extra commas here before the generic parser can treat "1lb,,5oz" as lbs*oz.
+        invalid_unit(passed_unit_string) if match[:separator].count(",") > 1
+
         pounds_str, oz = match.values_at(:pounds, :oz)
         pounds = Integer(pounds_str)
         return copy(if pounds.negative?
