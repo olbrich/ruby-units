@@ -93,7 +93,7 @@ module RubyUnits
     BOTTOM_REGEX = /(?<unit_part>[^* ]+)(?:\^|\*\*)(?<exponent>\d+)/
     NUMBER_UNIT_REGEX = /#{SCI_NUMBER}?(.*)/
     COMPLEX_REGEX = /#{COMPLEX_NUMBER}\s?(?<unit>.+)?/
-    RATIONAL_REGEX = /#{RATIONAL_NUMBER}\s?(?<unit>.+)?/
+    RATIONAL_REGEX = /(?<rational>#{RATIONAL_NUMBER})\s?(?<unit>.+)?/
     KELVIN = ["<kelvin>"].freeze
     FAHRENHEIT = ["<fahrenheit>"].freeze
     RANKINE = ["<rankine>"].freeze
@@ -2159,18 +2159,8 @@ module RubyUnits
 
       if unit_string.start_with?(RATIONAL_NUMBER)
         match = unit_string.match(RATIONAL_REGEX)
-        numerator_string, denominator_string, proper_string, unit_s = match.values_at(:numerator, :denominator, :proper, :unit)
-        numerator = Integer(numerator_string)
-        denominator = Integer(denominator_string)
-        raise ArgumentError, "Improper fractions must have a whole number part" if proper_string && !proper_string.match?(/^#{INTEGER_REGEX}$/)
-
-        proper = proper_string.to_i
-        fraction = Rational(numerator, denominator)
-        rational = if proper.negative?
-                     (proper - fraction)
-                   else
-                     (proper + fraction)
-                   end
+        rational_s, unit_s = match.values_at(:rational, :unit)
+        rational = RubyUnits::Parse.rational(rational_s)
         rational = unit_class.normalize_to_i(rational)
         return copy(unit_class.new(unit_s || 1) * rational)
       end

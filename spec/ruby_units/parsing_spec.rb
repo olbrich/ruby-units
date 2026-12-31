@@ -59,18 +59,18 @@ RSpec.describe "Parsing" do
       it { expect(RubyUnits::Unit.new("(-1/2)").scalar).to eql(-1/2r) }
       it { expect(RubyUnits::Unit.new("(+1/2)").scalar).to eql(1/2r) }
 
-      # improper fractions
-      it { expect(RubyUnits::Unit.new("1 1/2").scalar).to eql(3/2r) }
-      it { expect(RubyUnits::Unit.new("-1 1/2").scalar).to eql(-3/2r) }
-      it { expect(RubyUnits::Unit.new("+1 1/2").scalar).to eql(3/2r) }
-      it { expect(RubyUnits::Unit.new("1-1/2").scalar).to eql(3/2r) }
-      it { expect(RubyUnits::Unit.new("-1-1/2").scalar).to eql(-3/2r) }
-      it { expect(RubyUnits::Unit.new("+1-1/2").scalar).to eql(3/2r) }
-      it { expect(RubyUnits::Unit.new("1 2/2").scalar).to be(2) } # weird, but not wrong
-      it { expect(RubyUnits::Unit.new("1 3/2").scalar).to eql(5/2r) } # weird, but not wrong
-      it { expect { RubyUnits::Unit.new("1.5 1/2") }.to raise_error(ArgumentError, "Improper fractions must have a whole number part") }
-      it { expect { RubyUnits::Unit.new("1.5/2") }.to raise_error(ArgumentError, 'invalid value for Integer(): "1.5"') }
-      it { expect { RubyUnits::Unit.new("1/2.5") }.to raise_error(ArgumentError, 'invalid value for Integer(): "2.5"') }
+      # mixed fractions
+      it { expect(RubyUnits::Unit.new("1 1/2").scalar).to eq(3/2r) }
+      it { expect(RubyUnits::Unit.new("-1 1/2").scalar).to eq(-3/2r) }
+      it { expect(RubyUnits::Unit.new("+1 1/2").scalar).to eq(3/2r) }
+      it { expect(RubyUnits::Unit.new("1-1/2").scalar).to eq(3/2r) }
+      it { expect(RubyUnits::Unit.new("-1-1/2").scalar).to eq(-3/2r) }
+      it { expect(RubyUnits::Unit.new("+1-1/2").scalar).to eq(3/2r) }
+      it { expect(RubyUnits::Unit.new("1 2/2").scalar).to eq(2) } # weird, but not wrong
+      it { expect(RubyUnits::Unit.new("1 3/2").scalar).to eq(5/2r) } # weird, but not wrong
+      it { expect { RubyUnits::Unit.new("1.5 1/2") }.to raise_error(ArgumentError, 'invalid value for Integer(): "1.5"') }
+      it { expect(RubyUnits::Unit.new("1.5/2")).to eq(3/4r) }
+      it { expect(RubyUnits::Unit.new("1/2.5")).to eq(2/5r) }
     end
 
     context "with Scientific Notation" do
