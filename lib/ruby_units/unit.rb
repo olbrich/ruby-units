@@ -474,9 +474,11 @@ module RubyUnits
     end
 
     # return a regexp fragment used to match prefixes
+    # Prefixes are sorted by length, shortest first, so the regexp matcher will prefer the longest unit name. This way
+    # "mcd" is read as a millicandela (m + cd), even though "mc" is a prefix too
     # @return [String]
     def self.prefix_regex
-      @prefix_regex ||= prefix_map.keys.sort_by { [_1.length, _1] }.reverse.join("|")
+      @prefix_regex ||= prefix_map.keys.sort_by { [_1.length, _1] }.join("|")
     end
 
     # Generates (and memoizes) a regexp matching any of the temperature units or their aliases.

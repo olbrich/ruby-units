@@ -1444,6 +1444,16 @@ RSpec.describe "Create some simple units" do
   describe Unit.new("100 mcL") do
     specify { expect(subject).to eq(Unit.new("100 uL")) }
   end
+
+  # "mc" is a prefix and "d" is a unit, but this is a millicandela
+  describe Unit.new("100 mcd") do
+    it { is_expected.to have_attributes(scalar: 100, units: "mcd", kind: :luminous_power) }
+    specify { expect(subject).to eq(Unit.new("0.1 cd")) }
+  end
+
+  describe Unit.new("100 mcd/m^2") do
+    specify { expect(subject).to eq(Unit.new("0.1 cd/m^2")) }
+  end
 end
 
 describe "Unit handles attempts to create bad units" do
@@ -2492,6 +2502,7 @@ describe "Unit Math" do
     it { expect(RubyUnits::Unit.new("1/100 m").best_prefix).to have_attributes(scalar: 1, units: "cm") }
     it { expect(RubyUnits::Unit.new("1/10 m").best_prefix).to have_attributes(scalar: 10, units: "cm") }
     it { expect(RubyUnits::Unit.new("0.234 s").best_prefix).to have_attributes(scalar: 234, units: "ms") }
+    it { expect(RubyUnits::Unit.new("0.234 cd").best_prefix).to have_attributes(scalar: 234, units: "mcd") }
   end
 
   context "Time helper functions" do
