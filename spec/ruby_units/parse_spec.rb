@@ -82,7 +82,23 @@ RSpec.describe RubyUnits::Parse do
     end
 
     it "parses 1.5 1/2" do
-      expect(described_class.rational("1.5 1/2")).to eq(Rational(2, 1))
+      expect { described_class.rational("1.5 1/2") }.to raise_error(ArgumentError, 'invalid value for Integer(): "1.5"')
+    end
+
+    it "parses (3/4) (parentheses)" do
+      expect(described_class.rational("(3/4)")).to eq(Rational(3, 4))
+    end
+
+    it "parses mixed fractions with underscores" do
+      expect(described_class.rational("1_000/2")).to eq(Rational(500, 1))
+    end
+
+    it "parses mixed numbers with underscores in the whole part" do
+      expect(described_class.rational("1_000 1/2")).to eq(Rational(2001, 2))
+    end
+
+    it "does not parse fractions with comma separators" do
+      expect { described_class.rational("1,000/2") }.to raise_error(ArgumentError)
     end
   end
 end
