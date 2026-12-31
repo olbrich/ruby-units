@@ -2492,6 +2492,9 @@ describe "Unit Math" do
     it { expect(RubyUnits::Unit.new("1/100 m").best_prefix).to have_attributes(scalar: 1, units: "cm") }
     it { expect(RubyUnits::Unit.new("1/10 m").best_prefix).to have_attributes(scalar: 10, units: "cm") }
     it { expect(RubyUnits::Unit.new("0.234 s").best_prefix).to have_attributes(scalar: 234, units: "ms") }
+    it { expect(RubyUnits::Unit.new("-1000 m").best_prefix).to have_attributes(scalar: -1, units: "km") }
+    it { expect(RubyUnits::Unit.new("-1/100 m").best_prefix).to have_attributes(scalar: -1, units: "cm") }
+    it { expect(RubyUnits::Unit.new("-1024 KiB").best_prefix).to have_attributes(scalar: -1, units: "MiB") }
   end
 
   context "Time helper functions" do

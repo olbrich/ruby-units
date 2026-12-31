@@ -1616,12 +1616,13 @@ module RubyUnits
 
       prefix_vals = unit_class.prefix_values
       centesimal_range = CENTESIMAL_VALUE..DECILE_VALUE
+      magnitude = base_scalar.abs
       best_prefix = if kind == :information
-                      prefix_vals.key(2**((::Math.log(base_scalar, 2) / 10.0).floor * 10))
-                    elsif centesimal_range.cover?(base_scalar)
+                      prefix_vals.key(2**((::Math.log(magnitude, 2) / 10.0).floor * 10))
+                    elsif centesimal_range.cover?(magnitude)
                       prefix_vals.key(CENTESIMAL_VALUE)
                     else
-                      prefix_vals.key(10**((::Math.log10(base_scalar) / 3.0).floor * 3))
+                      prefix_vals.key(10**((::Math.log10(magnitude) / 3.0).floor * 3))
                     end
       to(unit_class.new(unit_class.prefix_map.key(best_prefix) + units(with_prefix: false)))
     end
