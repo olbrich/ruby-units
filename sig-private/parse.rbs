@@ -1,0 +1,5 @@
+module RubyUnits
+  module Parse
+    def self?.rational: (untyped str) -> untyped
+  end
+end
