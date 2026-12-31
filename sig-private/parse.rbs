@@ -1,5 +1,8 @@
 module RubyUnits
   module Parse
-    def self?.rational: (untyped str) -> untyped
+    MIXED_RATIONAL_RE: Regexp
+    def self?.rational: (String str) -> Rational
+    def self?.invalid_rational!: (String str) -> void
+    def self?.mixed_rational: (String, String, String) -> Rational
   end
 end

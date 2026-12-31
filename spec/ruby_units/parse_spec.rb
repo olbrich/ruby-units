@@ -100,5 +100,9 @@ RSpec.describe RubyUnits::Parse do
     it "does not parse fractions with comma separators" do
       expect { described_class.rational("1,000/2") }.to raise_error(ArgumentError)
     end
+
+    it "parses with spaces around a separator" do
+      expect(described_class.rational("1 - 1/2")).to eq(Rational(3, 2))
+    end
   end
 end

@@ -3,7 +3,18 @@
 module RubyUnits
   # Parsing helper methods
   module Parse
-    module_function
+    extend self
+
+    MIXED_RATIONAL_RE = %r{
+      (?<!^)       # ignore leading minus sign at start of string (e.g., "-1/2")
+      (?<![eE])    # ignore minus sign in scientific notation (e.g., "1e-5")
+      (?:
+        \s+-\s+    # hyphen surrounded by spaces ("1 - 1/2")
+        | \s+      # or whitespace ("1 1/2")
+        | -(?!-)   # or a single hyphen not followed by another hyphen ("1-1/2")
+      )
+    }x
+    private_constant :MIXED_RATIONAL_RE
 
     # Parse a string to a rational number, also handles mixed fractions.
     # The whole part of a mixed fraction must be a valid integer.
@@ -21,20 +32,30 @@ module RubyUnits
     def rational(str)
       # remove parentheses
       str = str.to_s.strip.delete("()")
-      # split into whole and fraction parts, won't match scientific notation.
-      parts = str.split(/(?<!^)(?<![eE])(?:\s+-\s+|\s+|-(?!-))/)
+      # split into whole and fraction parts.
+      parts = str.split(MIXED_RATIONAL_RE)
 
-      case parts.size
-      when 1
-        Rational(parts[0])
-      when 2
-        whole, frac = parts
-        raise ArgumentError, "invalid format: #{str.inspect}" if frac.start_with?("+", "-")
-
-        whole.start_with?("-") ? Integer(whole) - Rational(frac) : Integer(whole) + Rational(frac)
+      case parts
+      in [frac]
+        Rational(frac)
+      in [whole, frac]
+        mixed_rational(whole, frac, str)
       else
-        raise ArgumentError, "invalid format: #{str.inspect}"
+        invalid_rational!(str)
       end
+    end
+
+    private
+
+    def mixed_rational(whole, frac, str)
+      invalid_rational!(str) if frac.start_with?("+", "-")
+
+      sign = whole.start_with?("-") ? -1 : 1
+      Integer(whole) + (sign * Rational(frac))
+    end
+
+    def invalid_rational!(str)
+      raise ArgumentError, "invalid format: #{str.inspect}"
     end
   end
 end
