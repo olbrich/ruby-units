@@ -194,7 +194,7 @@ GEM
     simplecov-html (0.13.2)
     spoon (0.0.6)
       ffi
-    steep (2.2.0)
+    steep (2.2.1)
       concurrent-ruby (>= 1.1.10)
       csv (>= 3.0.9)
       fileutils (>= 1.1.0)
