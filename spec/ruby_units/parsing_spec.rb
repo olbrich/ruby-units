@@ -58,6 +58,8 @@ RSpec.describe "Parsing" do
       it { expect(RubyUnits::Unit.new("01")).to have_attributes(scalar: 1) }
       it { expect(RubyUnits::Unit.new("1,000")).to have_attributes(scalar: 1000) }
       it { expect(RubyUnits::Unit.new("1_000")).to have_attributes(scalar: 1000) }
+      it { expect(RubyUnits::Unit.new("1,234.50 m")).to have_attributes(scalar: 1234.5, units: "m") }
+      it { expect(RubyUnits::Unit.new("1,234.50")).to have_attributes(scalar: 1234.5) }
     end
 
     context "with Decimals" do
@@ -89,6 +91,8 @@ RSpec.describe "Parsing" do
       it { expect(RubyUnits::Unit.new("1/2 mg/3 ml")).to have_attributes(scalar: 1/6r, units: "mg/ml") }
       it { expect(RubyUnits::Unit.new("mg/4 ml")).to have_attributes(scalar: 1/4r, units: "mg/ml") }
       it { expect(RubyUnits::Unit.new("1 m/2")).to have_attributes(scalar: 1/2r, units: "m") }
+      it { expect(RubyUnits::Unit.new("/2 s")).to have_attributes(scalar: 1/2r, units: "1/s") }
+      it { expect(RubyUnits::Unit.new("1 /2 s")).to have_attributes(scalar: 1/2r, units: "1/s") }
       it { expect(RubyUnits::Unit.new("10 mg/4 ml")).to eq(RubyUnits::Unit.new("10 mg") / RubyUnits::Unit.new("4 ml")) }
       it { expect { RubyUnits::Unit.new("10 mg/0 ml") }.to raise_error(ZeroDivisionError) }
     end

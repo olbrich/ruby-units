@@ -129,9 +129,16 @@ RSpec.describe RubyUnits::Parse do
     it "handles decimals, scientific notation, and numbers without units" do
       expect(described_class.into_scalar_and_units(" -.25e+2m")).to eq([-25, "m"])
       expect(described_class.into_scalar_and_units("1.5")).to eq([1.5, ""])
+      expect(described_class.into_scalar_and_units("1,234.50 m")).to eq([1234.5, "m"])
+      expect(described_class.into_scalar_and_units("1,234.50")).to eq([1234.5, ""])
       expect(described_class.into_scalar_and_units("123456789012345678901 kg")).to eq(
         [123_456_789_012_345_678_901, "kg"]
       )
+    end
+
+    it "handles reciprocal units with an empty numerator" do
+      expect(described_class.into_scalar_and_units("/2 s")).to eq([Rational(1, 2), "1/s"])
+      expect(described_class.into_scalar_and_units("1 /2 s")).to eq([Rational(1, 2), "1/s"])
     end
 
     it "parses prefixed dollar amounts" do

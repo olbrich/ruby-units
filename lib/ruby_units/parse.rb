@@ -48,7 +48,7 @@ module RubyUnits
 
     NUMBER_AT_START_REGEXP = /\A\s*#{ANY_NUMBER_REGEXP}/
     DOLLAR_PREFIX_REGEXP = /\A\s*(?<prefix_sign>[+-]?)\$\s*(?<number>#{ANY_NUMBER_REGEXP})?/
-    DENOMINATOR_NUMBER_REGEXP = %r{\A(?<numerator_unit>[^/]+)/\s*(?<number>#{NUMERIC_TOKEN_REGEXP})(?<unit>.*)\z}m
+    DENOMINATOR_NUMBER_REGEXP = %r{\A(?<numerator_unit>[^/]*)/\s*(?<number>#{NUMERIC_TOKEN_REGEXP})(?<unit>.*)\z}m
     COMPLEX_PARTS_REGEXP = /
       \A(?:
         (?<real>#{SCI_NUMBER_REGEXP})(?<imaginary>[+-]#{UNSIGNED_NUMBER_REGEXP}) |
@@ -142,7 +142,7 @@ module RubyUnits
     def into_scalar_and_units(str)
       raise ArgumentError, "invalid format" unless str
 
-      str = str.to_s
+      str = str.to_s.gsub(/(?<=\d),(?=\d)/, "")
       compound = compound_scalar_and_units(str)
       return compound if compound
 
@@ -218,10 +218,13 @@ module RubyUnits
       match = DENOMINATOR_NUMBER_REGEXP.match(unit)
       return [normalize_number(scalar), unit] unless match
 
-      units = match.values_at(:numerator_unit, :unit).map do |part|
-        (part || raise(ArgumentError, "invalid denominator format")).strip
-      end
-      [normalize_number(scalar.quo(denominator_divisor(match))), units.reject(&:empty?).join("/")]
+      numerator_unit = match[:numerator_unit]&.strip
+      denominator_unit = match[:unit]&.strip
+      raise ArgumentError, "invalid denominator format" if numerator_unit.nil? || denominator_unit.nil?
+
+      numerator_unit = "1" if numerator_unit.empty?
+      units = [numerator_unit, denominator_unit].reject(&:empty?).join("/")
+      [normalize_number(scalar.quo(denominator_divisor(match))), units]
     end
 
     def denominator_divisor(match)
