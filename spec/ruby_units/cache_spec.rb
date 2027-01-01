@@ -28,5 +28,15 @@ RSpec.describe RubyUnits::Cache do
       cache.set("kg", RubyUnits::Unit.new("1 kg"))
       expect(cache.get("kg")).to eq(RubyUnits::Unit.new("1 kg"))
     end
+
+    it "does not replace an existing value" do
+      cache.set("m", RubyUnits::Unit.new("2 m"))
+      expect(cache.get("m")).to be(unit)
+    end
+
+    it "does not cache special formats" do
+      cache.set("tempK", RubyUnits::Unit.new("1 tempK"))
+      expect(cache.get("tempK")).to be_nil
+    end
   end
 end

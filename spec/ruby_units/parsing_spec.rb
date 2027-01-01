@@ -4,6 +4,53 @@ require "spec_helper"
 
 RSpec.describe "Parsing" do
   describe "Parsing numbers" do
+    context "with a dollar prefix" do
+      around do |example|
+        caches = [RubyUnits::Unit.cached, RubyUnits::Unit.base_unit_cache]
+        previous = caches.map { |cache| cache.data.dup }
+        caches.each(&:clear)
+        example.run
+      ensure
+        caches.zip(previous).each { |cache, data| cache.data.replace(data) }
+      end
+
+      it "parses amounts without recursive caching" do
+        expect(RubyUnits::Unit.new("$5")).to have_attributes(scalar: 5, units: "USD")
+        expect(RubyUnits::Unit.new(" $ 1,234.50 ")).to have_attributes(scalar: 1234.5, units: "USD")
+        expect(RubyUnits::Unit.new("-$1-1/2")).to have_attributes(scalar: -3/2r, units: "USD")
+        expect(RubyUnits::Unit.new("$1e-2/kg")).to have_attributes(scalar: 0.01, units: "USD/kg")
+        expect(RubyUnits::Unit.new("$1+2i")).to have_attributes(scalar: Complex(1, 2), units: "USD")
+        expect(RubyUnits::Unit.new("$10 kg/4 m")).to have_attributes(scalar: 5/2r, units: "USD*kg/m")
+      end
+
+      it "leaves cached currency units independent of the parsed amount" do
+        RubyUnits::Unit.new("$5")
+        expect(RubyUnits::Unit.new("1 USD")).to have_attributes(scalar: 1, units: "USD")
+        expect(RubyUnits::Unit.new("$10")).to have_attributes(scalar: 10, units: "USD")
+      end
+
+      context "when BigDecimal is configured" do
+        around do |example|
+          configuration = RubyUnits.configuration
+          previous = configuration.use_bigdecimal
+          configuration.use_bigdecimal = true
+          example.run
+        ensure
+          configuration.use_bigdecimal = previous
+        end
+
+        it "preserves decimal precision" do
+          expect(RubyUnits::Unit.new("$1,234.50").scalar).to eql(BigDecimal("1234.50"))
+        end
+
+        it "preserves decimal precision in complex amounts" do
+          scalar = RubyUnits::Unit.new("$0.1+0.2i").scalar
+          expect(scalar.real).to eql(BigDecimal("0.1"))
+          expect(scalar.imaginary).to eql(BigDecimal("0.2"))
+        end
+      end
+    end
+
     context "with Integers" do
       it { expect(RubyUnits::Unit.new("1")).to have_attributes(scalar: 1) }
       it { expect(RubyUnits::Unit.new("-1")).to have_attributes(scalar: -1) }
@@ -11,6 +58,8 @@ RSpec.describe "Parsing" do
       it { expect(RubyUnits::Unit.new("01")).to have_attributes(scalar: 1) }
       it { expect(RubyUnits::Unit.new("1,000")).to have_attributes(scalar: 1000) }
       it { expect(RubyUnits::Unit.new("1_000")).to have_attributes(scalar: 1000) }
+      it { expect(RubyUnits::Unit.new("1,234.50 m")).to have_attributes(scalar: 1234.5, units: "m") }
+      it { expect(RubyUnits::Unit.new("1,234.50")).to have_attributes(scalar: 1234.5) }
     end
 
     context "with Decimals" do
@@ -42,6 +91,8 @@ RSpec.describe "Parsing" do
       it { expect(RubyUnits::Unit.new("1/2 mg/3 ml")).to have_attributes(scalar: 1/6r, units: "mg/ml") }
       it { expect(RubyUnits::Unit.new("mg/4 ml")).to have_attributes(scalar: 1/4r, units: "mg/ml") }
       it { expect(RubyUnits::Unit.new("1 m/2")).to have_attributes(scalar: 1/2r, units: "m") }
+      it { expect(RubyUnits::Unit.new("/2 s")).to have_attributes(scalar: 1/2r, units: "1/s") }
+      it { expect(RubyUnits::Unit.new("1 /2 s")).to have_attributes(scalar: 1/2r, units: "1/s") }
       it { expect(RubyUnits::Unit.new("10 mg/4 ml")).to eq(RubyUnits::Unit.new("10 mg") / RubyUnits::Unit.new("4 ml")) }
       it { expect { RubyUnits::Unit.new("10 mg/0 ml") }.to raise_error(ZeroDivisionError) }
     end
@@ -124,5 +175,38 @@ RSpec.describe "Parsing" do
 
     # make sure that underscores in the unit name are handled correctly
     it { expect(RubyUnits::Unit.new("1_000 square_meter")).to eq(RubyUnits::Unit.new("1000 m^2")) }
+  end
+
+  describe ".parse_into_numbers_and_units" do
+    it "warns with the replacement while preserving the existing result" do
+      expect { expect(RubyUnits::Unit.parse_into_numbers_and_units("")).to eq([1, ""]) }
+        .to output(/Unit\.parse_into_numbers_and_units is deprecated.*RubyUnits::Parse\.into_scalar_and_units/)
+        .to_stderr
+    end
+
+    it "does not warn during ordinary unit construction" do
+      expect { RubyUnits::Unit.new("1 kg") }
+        .not_to output(/Unit\.parse_into_numbers_and_units is deprecated/).to_stderr
+    end
+
+    context "when deprecation warnings are enabled" do
+      around do |example|
+        previous = Warning[:deprecated]
+        Warning[:deprecated] = true
+        example.run
+      ensure
+        Warning[:deprecated] = previous
+      end
+
+      it "deprecates ANY_NUMBER without removing it" do
+        expect { expect(RubyUnits::Unit::ANY_NUMBER).to be_a(Regexp) }
+          .to output(/constant RubyUnits::Unit::ANY_NUMBER is deprecated/).to_stderr
+      end
+
+      it "deprecates ANY_NUMBER_REGEX without removing it" do
+        expect { expect(RubyUnits::Unit::ANY_NUMBER_REGEX).to be_a(Regexp) }
+          .to output(/constant RubyUnits::Unit::ANY_NUMBER_REGEX is deprecated/).to_stderr
+      end
+    end
   end
 end

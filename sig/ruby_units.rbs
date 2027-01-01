@@ -19,6 +19,10 @@ module RubyUnits
     def use_bigdecimal=: (bool) -> void
   end
 
+  module Parse
+    def self.into_scalar_and_units: (String str) -> [Numeric, String]
+  end
+
   class Cache
     attr_reader data: Hash[String, untyped]
 
@@ -27,9 +31,15 @@ module RubyUnits
     def set: (untyped key, untyped value) -> untyped
     def keys: () -> ::Array[String]
     def clear: () -> Hash[String, untyped]
+    def should_skip_caching?: (String key) -> (bool | Integer | nil)
   end
 
   class Unit < Numeric
+    %a{deprecated: Use RubyUnits::Parse.into_scalar_and_units instead}
+    ANY_NUMBER: Regexp
+    %a{deprecated: Use RubyUnits::Parse.into_scalar_and_units instead}
+    ANY_NUMBER_REGEX: Regexp
+
     class Definition
       attr_accessor kind: Symbol?
       attr_accessor scalar: Numeric?
@@ -58,6 +68,7 @@ module RubyUnits
     def self.base_units: () -> ::Array[Unit]
     def self.parse_number: (String | Numeric value) -> Numeric
     def self.normalize_to_i: (Numeric value) -> Numeric
+    %a{deprecated: Use RubyUnits::Parse.into_scalar_and_units instead}
     def self.parse_into_numbers_and_units: (String input) -> [Numeric, String]
     def self.cached: () -> Cache
     def self.clear_cache: () -> bool

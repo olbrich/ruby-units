@@ -224,6 +224,34 @@ RSpec.describe "initialization" do
     end
   end
 
+  describe "avoiding unnecessary cache values" do
+    around do |example|
+      caches = [RubyUnits::Unit.cached, RubyUnits::Unit.base_unit_cache]
+      previous = caches.map { |cache| cache.data.dup }
+      caches.each(&:clear)
+      example.run
+    ensure
+      caches.zip(previous).each { |cache, data| cache.data.replace(data) }
+    end
+
+    it "does not reconstruct cached aliases or canonical units" do
+      RubyUnits::Unit.new("1 meter")
+      allow(RubyUnits::Unit).to receive(:new).and_call_original
+
+      expect(RubyUnits::Unit.new("5 meter")).to have_attributes(scalar: 5, units: "m")
+      expect(RubyUnits::Unit).not_to have_received(:new).with("meter")
+      expect(RubyUnits::Unit).not_to have_received(:new).with("m")
+    end
+
+    it "does not construct a value for an excluded special-format key" do
+      allow(RubyUnits::Unit).to receive(:new).and_call_original
+
+      expect(RubyUnits::Unit.new("5%").scalar).to eq(5)
+      expect(RubyUnits::Unit.cached.get("%")).to be_nil
+      expect(RubyUnits::Unit).not_to have_received(:new).with("%")
+    end
+  end
+
   describe "edge cases in initialization" do
     it "handles nested array initialization" do
       inner_array = [5, "m"]
