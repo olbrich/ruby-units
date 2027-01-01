@@ -1536,6 +1536,20 @@ describe Unit do
       expect(Unit.valid?("2 degC")).to be(true)
     end
 
+    it "accepts the same arguments as the constructor" do
+      expect(Unit.valid?(3)).to be(true)
+      expect(Unit.valid?(Unit.new("3 kg"))).to be(true)
+      expect(Unit.valid?(scalar: 1.5, numerator: ["<meter>"], denominator: ["<second>"])).to be(true)
+      expect(Unit.valid?(3, "kg")).to be(true)
+      expect(Unit.valid?(3, "m", "s")).to be(true)
+    end
+
+    it "rejects invalid constructor arguments" do
+      expect(Unit.valid?).to be(false)
+      expect(Unit.valid?(nil)).to be(false)
+      expect(Unit.valid?(3, "doohickey")).to be(false)
+    end
+
     it "rejects unrecognized units, empty input and invalid fractions" do
       expect(Unit.valid?("doohickey")).to be(false)
       expect(Unit.valid?("")).to be(false)

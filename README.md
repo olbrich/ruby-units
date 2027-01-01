@@ -70,11 +70,12 @@ results.
 
 ## Usage
 
-Use `Unit.valid?` to check whether a string can be passed to `Unit.new`.
+Use `Unit.valid?` to check whether arguments can be passed to `Unit.new`.
 Unlike `Unit.defined?`, which checks registered aliases, it also accepts
 prefixes, compound units and quantities.
 
 ```ruby
+Unit.valid?(3, "kg")                # true
 Unit.valid?("cm")                   # true
 Unit.valid?("3 kg/m^2")             # true
 Unit.valid?("doohickey")            # false

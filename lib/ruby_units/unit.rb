@@ -233,13 +233,11 @@ module RubyUnits
       definitions.values.any? { _1.aliases.include?(unit) }
     end
 
-    # Check whether a string can be parsed as a unit or quantity.
-    # @param [String] input
+    # Check whether the arguments can be used to construct a unit.
+    # @param options [Array] arguments forwarded to {#initialize}
     # @return [Boolean]
-    def self.valid?(input)
-      return false unless input.is_a?(String)
-
-      new(input)
+    def self.valid?(*options)
+      new(*options)
       true
     rescue ArgumentError, ZeroDivisionError
       false
