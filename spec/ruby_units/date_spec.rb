@@ -27,8 +27,8 @@ RSpec.describe RubyUnits::Date do
     specify { expect(date_unit - DateTime.new(2011, 4, 1, 0, 0, 0)).to be_zero }
 
     specify do
-      expect { (date_unit - Time.parse("2011-04-01 00:00")) }.to raise_error(ArgumentError,
-                                                                             "Date and Time objects represent fixed points in time and cannot be subtracted from a Unit")
+      expect { date_unit - Time.parse("2011-04-01 00:00") }.to raise_error(ArgumentError,
+                                                                           "Date and Time objects represent fixed points in time and cannot be subtracted from a Unit")
     end
 
     specify { expect(Date.new(2011, 4, 1) + 1).to eq(Date.new(2011, 4, 2)) }

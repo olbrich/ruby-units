@@ -36,7 +36,7 @@ RSpec.describe RubyUnits::Math do
     end
 
     context "with 'PI/4' continues to work" do
-      subject(:number) { (Math::PI / 4) }
+      subject(:number) { Math::PI / 4 }
 
       specify { expect(Math.sin(number)).to be_within(0.01).of(0.70710678) }
       specify { expect(Math.cos(number)).to be_within(0.01).of(0.70710678) }
