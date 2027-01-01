@@ -12,6 +12,7 @@ module RubyUnits
     NUMERIC_TOKEN_REGEXP: Regexp
     ANY_NUMBER_REGEXP: Regexp
     NUMBER_AT_START_REGEXP: Regexp
+    DOLLAR_PREFIX_REGEXP: Regexp
     DENOMINATOR_NUMBER_REGEXP: Regexp
     COMPLEX_PARTS_REGEXP: Regexp
     COMPOUND_PART_REGEXP: Regexp
@@ -25,6 +26,9 @@ module RubyUnits
     def self?.invalid_rational!: (String str) -> void
     def self?.mixed_rational: (String, String, String) -> Rational
     def self?.scalar_and_units: (String) -> [Numeric, String]
+    def self?.dollar_scalar_and_units: (MatchData) -> [Numeric, String]
+    def self?.dollar_scalar: (MatchData) -> Numeric
+    def self?.validate_dollar_sign: (MatchData) -> void
     def self?.compound_scalar_and_units: (String) -> [Numeric, String]?
     def self?.compound_units: (String) -> [Numeric, String]?
     def self?.compound_measure: (MatchData, Integer, String) -> [Numeric, String]

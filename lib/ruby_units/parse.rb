@@ -47,6 +47,7 @@ module RubyUnits
     /x
 
     NUMBER_AT_START_REGEXP = /\A\s*#{ANY_NUMBER_REGEXP}/
+    DOLLAR_PREFIX_REGEXP = /\A\s*(?<prefix_sign>[+-]?)\$\s*(?<number>#{ANY_NUMBER_REGEXP})?/
     DENOMINATOR_NUMBER_REGEXP = %r{\A(?<numerator_unit>[^/]+)/\s*(?<number>#{NUMERIC_TOKEN_REGEXP})(?<unit>.*)\z}m
     COMPLEX_PARTS_REGEXP = /
       \A(?:
@@ -75,7 +76,7 @@ module RubyUnits
       [POUNDS_AND_OUNCES_REGEXP, 16, "lbs"],
       [STONE_AND_POUNDS_REGEXP, 14, "stone"]
     ].freeze
-    private_constant :NUMBER_AT_START_REGEXP, :DENOMINATOR_NUMBER_REGEXP, :COMPLEX_PARTS_REGEXP,
+    private_constant :NUMBER_AT_START_REGEXP, :DOLLAR_PREFIX_REGEXP, :DENOMINATOR_NUMBER_REGEXP, :COMPLEX_PARTS_REGEXP,
                      :COMPOUND_PART_REGEXP, :FEET_AND_INCHES_REGEXP, :POUNDS_AND_OUNCES_REGEXP,
                      :STONE_AND_POUNDS_REGEXP, :CLOCK_REGEXP, :COMPOUND_FORMATS
 
@@ -111,6 +112,7 @@ module RubyUnits
     # Takes a string input and splits into scalar and units.
     # This method assumes that any text following a number is the unit and does not check it against defined units.
     # When no leading number is present, the scalar defaults to 1.
+    # A leading dollar symbol is treated as USD, with a sign before or after it.
     # Denominator quantities are divided into the scalar, preserving their units.
     # Compound measurements may use a comma between their components.
     # Decimal and scientific values use Float or the configured BigDecimal mode.
@@ -131,6 +133,7 @@ module RubyUnits
     #  "6 lbs 5 oz" => [Rational(101, 16), "lbs"]
     #  "14 stone 4 lbs" => [Rational(100, 7), "stone"]
     #  "1:30" => [Rational(3, 2), "h"]
+    #  "$1.50" => [1.5, "USD"]
     #
     # @param str [String]
     # @return [Array(Numeric, String)] scalar and units
@@ -149,10 +152,32 @@ module RubyUnits
     private
 
     def scalar_and_units(str)
+      currency = DOLLAR_PREFIX_REGEXP.match(str.gsub(/(?<=\d),(?=\d)/, "")) if str.include?("$")
+      return dollar_scalar_and_units(currency) if currency
+
       match = NUMBER_AT_START_REGEXP.match(str)
       return divide_denominator(1, str.strip) unless match
 
       divide_denominator(number_from_match(match), match.post_match.strip)
+    end
+
+    def dollar_scalar_and_units(match)
+      suffix = match.post_match.strip
+      units = suffix.start_with?("/") ? "USD#{suffix}" : ["USD", suffix].reject(&:empty?).join(" ")
+      divide_denominator(dollar_scalar(match), units)
+    end
+
+    def dollar_scalar(match)
+      validate_dollar_sign(match)
+      scalar = match[:number] ? number_from_match(match) : 1
+      match[:prefix_sign] == "-" ? -scalar : scalar
+    end
+
+    # :reek:FeatureEnvy - Sign validation compares the captured prefix and number.
+    def validate_dollar_sign(match)
+      return unless match[:number]&.start_with?("+", "-")
+
+      raise ArgumentError, "invalid signs in dollar amount" unless match[:prefix_sign] == ""
     end
 
     def compound_scalar_and_units(str)

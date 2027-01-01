@@ -81,11 +81,15 @@ unit = Unit.new("1 kg m^2 s^-2")     # complex unit
 unit = Unit.new("1 mm")              # shorthand
 unit = "1 mm".to_unit                # convert string object
 unit = 5.to_unit                     # convert a Numeric to a unitless Unit
+unit = Unit.new("$1.50")             # currency, with units of USD
 unit = Unit.new('1/4 cup')           # Rational number
 unit = Unit.new('1+1i mm')           # Complex Number
 # keyword arguments
 unit = Unit.new(scalar: 1.5, numerator: ["<meter>"], denominator: ["<second>"])
 ```
+
+The dollar sign (`$`, for USD) is currently the only unit symbol supported
+before a number.
 
 ### Rules
 

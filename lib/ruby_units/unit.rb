@@ -2144,6 +2144,11 @@ module RubyUnits
     # @todo This should either be a separate class or at least a class method
     def parse(passed_unit_string = "0")
       unit_string = passed_unit_string.dup
+      if /\A\s*[+-]?\$/.match?(unit_string)
+        scalar, units = RubyUnits::Parse.into_scalar_and_units(unit_string)
+        return copy(unit_class.new(units) * scalar)
+      end
+
       unit_string = "#{Regexp.last_match('usd')} USD" if unit_string =~ /\$\s*(?<usd>#{NUMBER_REGEX})/
       unit_string.gsub!("\u00b0".encode("utf-8"), "deg") if unit_string.encoding == Encoding::UTF_8
 

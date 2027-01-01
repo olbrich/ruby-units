@@ -134,6 +134,26 @@ RSpec.describe RubyUnits::Parse do
       )
     end
 
+    it "parses prefixed dollar amounts" do
+      expect(described_class.into_scalar_and_units("$")).to eql([1, "USD"])
+      expect(described_class.into_scalar_and_units(" $ 1,234.50 ")).to eql([1234.5, "USD"])
+      expect(described_class.into_scalar_and_units("-$5")).to eql([-5, "USD"])
+      expect(described_class.into_scalar_and_units("$-5")).to eql([-5, "USD"])
+      expect(described_class.into_scalar_and_units("$1-1/2")).to eql([Rational(3, 2), "USD"])
+    end
+
+    it "parses complex dollar amounts and compound units" do
+      expect(described_class.into_scalar_and_units("$1e-2/kg")).to eql([0.01, "USD/kg"])
+      expect(described_class.into_scalar_and_units("$1+2i")).to eql([Complex(1, 2), "USD"])
+      expect(described_class.into_scalar_and_units("$10 kg/4 m")).to eql([Rational(5, 2), "USD kg/m"])
+    end
+
+    it "rejects conflicting signs and zero denominators in dollar amounts" do
+      expect { described_class.into_scalar_and_units("-$-5") }.to raise_error(ArgumentError)
+      expect { described_class.into_scalar_and_units("$1/0") }.to raise_error(ZeroDivisionError)
+      expect { described_class.into_scalar_and_units("$10 kg/0 m") }.to raise_error(ZeroDivisionError)
+    end
+
     it "preserves non-finite numeric values" do
       expect(described_class.into_scalar_and_units("1e400 m")).to eq([Float::INFINITY, "m"])
       expect(described_class.into_scalar_and_units("1e400+0i ohm")).to eq([Complex(Float::INFINITY, 0), "ohm"])
@@ -260,6 +280,10 @@ RSpec.describe RubyUnits::Parse do
 
       it "uses BigDecimal for decimal components" do
         expect(described_class.into_scalar_and_units("1.5 mg/4 ml")).to eql([BigDecimal("0.375"), "mg/ml"])
+      end
+
+      it "uses BigDecimal for prefixed dollar amounts" do
+        expect(described_class.into_scalar_and_units("$1,234.50")).to eql([BigDecimal("1234.50"), "USD"])
       end
 
       it "uses BigDecimal for complex components" do
