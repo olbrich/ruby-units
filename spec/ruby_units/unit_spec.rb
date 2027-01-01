@@ -1525,6 +1525,38 @@ describe Unit do
     expect(described_class).to be < Comparable
   end
 
+  describe ".valid?" do
+    it "accepts prefixed and compound units even when they are not aliases" do
+      expect(Unit.valid?("cm")).to be(true)
+      expect(Unit.valid?("kg/m^2")).to be(true)
+    end
+
+    it "accepts quantities including absolute and differential temperatures" do
+      expect(Unit.valid?("20 tempC")).to be(true)
+      expect(Unit.valid?("2 degC")).to be(true)
+    end
+
+    it "accepts the same arguments as the constructor" do
+      expect(Unit.valid?(3)).to be(true)
+      expect(Unit.valid?(Unit.new("3 kg"))).to be(true)
+      expect(Unit.valid?(scalar: 1.5, numerator: ["<meter>"], denominator: ["<second>"])).to be(true)
+      expect(Unit.valid?(3, "kg")).to be(true)
+      expect(Unit.valid?(3, "m", "s")).to be(true)
+    end
+
+    it "rejects invalid constructor arguments" do
+      expect(Unit.valid?).to be(false)
+      expect(Unit.valid?(nil)).to be(false)
+      expect(Unit.valid?(3, "doohickey")).to be(false)
+    end
+
+    it "rejects unrecognized units, empty input and invalid fractions" do
+      expect(Unit.valid?("doohickey")).to be(false)
+      expect(Unit.valid?("")).to be(false)
+      expect(Unit.valid?("1/0 m")).to be(false)
+    end
+  end
+
   describe "#defined?" do
     it "returns true when asked about a defined unit" do
       expect(Unit.defined?("meter")).to be_truthy

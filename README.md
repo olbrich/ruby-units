@@ -70,7 +70,16 @@ results.
 
 ## Usage
 
+Use `Unit.valid?` to check whether arguments can be passed to `Unit.new`.
+Unlike `Unit.defined?`, which checks registered aliases, it also accepts
+prefixes, compound units and quantities.
+
 ```ruby
+Unit.valid?(3, "kg")                # true
+Unit.valid?("cm")                   # true
+Unit.valid?("3 kg/m^2")             # true
+Unit.valid?("doohickey")            # false
+
 unit = Unit.new("1")                 # constant only
 unit = Unit.new("mm")                # unit only (defaults to a scalar of 1)
 unit = Unit.new("1 mm")              # create a simple unit

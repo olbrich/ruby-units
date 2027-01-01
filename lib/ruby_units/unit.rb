@@ -233,6 +233,16 @@ module RubyUnits
       definitions.values.any? { _1.aliases.include?(unit) }
     end
 
+    # Check whether the arguments can be used to construct a unit.
+    # @param options [Array] arguments forwarded to {#initialize}
+    # @return [Boolean]
+    def self.valid?(*options)
+      new(*options)
+      true
+    rescue ArgumentError, ZeroDivisionError
+      false
+    end
+
     # return the unit definition for a unit
     # @param unit_name [String]
     # @return [RubyUnits::Unit::Definition, nil]
