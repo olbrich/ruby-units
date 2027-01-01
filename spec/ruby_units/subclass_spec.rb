@@ -15,6 +15,14 @@ RSpec.describe "Subclass" do
     expect(subclass.new("1 m")).to eq(RubyUnits::Unit.new("1 m"))
   end
 
+  it "uses equivalent parent and subclass quantities as the same hash key" do
+    parent = RubyUnits::Unit.new("1 m")
+    child = subclass.new("100 cm")
+
+    expect({ parent => :length }[child]).to eq(:length)
+    expect({ child => :length }[parent]).to eq(:length)
+  end
+
   it "preserves correct signatures and kinds in subclass arithmetic" do
     speed = subclass.new("6 m") / subclass.new("2 s")
 
