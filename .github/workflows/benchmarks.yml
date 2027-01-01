@@ -1,0 +1,127 @@
+name: Benchmarks
+
+permissions:
+  contents: read
+  actions: read
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        ruby: ["3.3", "3.4", "4.0", "4.1", "jruby-10.0"]
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: ${{ matrix.ruby }}
+      - name: Record benchmarks for Ruby ${{ matrix.ruby }}
+        env:
+          REPORT_VERSION: ${{ matrix.ruby }}
+        run: |
+          mkdir -p benchmark-results
+          ruby benchmark/performance.rb --json \
+            --output "benchmark-results/performance-${REPORT_VERSION}.json"
+          ruby benchmark/memory.rb --json \
+            --output "benchmark-results/memory-${REPORT_VERSION}.json"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: benchmark-current-${{ matrix.ruby }}
+          path: benchmark-results/*.json
+          if-no-files-found: error
+
+  publish-baselines:
+    needs: benchmark
+    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: benchmark-current-*
+          path: benchmark-baselines
+          merge-multiple: true
+      - uses: actions/upload-artifact@v6
+        with:
+          name: benchmark-baselines
+          path: |
+            benchmark-baselines/performance-*.json
+            benchmark-baselines/memory-*.json
+          if-no-files-found: error
+
+  compare-pull-request:
+    needs: benchmark
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: benchmark-current-*
+          path: benchmark-current
+          merge-multiple: true
+      - name: Find latest successful master baseline
+        id: baseline-run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          while read -r candidate; do
+            artifact="$(gh api \
+              "repos/${GITHUB_REPOSITORY}/actions/runs/${candidate}/artifacts" \
+              --jq '.artifacts[] | select(.name == "benchmark-baselines" and .expired == false) | .name' \
+              | head -n 1)"
+            if [[ -n "${artifact}" ]]; then
+              echo "run_id=${candidate}" >> "${GITHUB_OUTPUT}"
+              echo "found=true" >> "${GITHUB_OUTPUT}"
+              exit 0
+            fi
+          done < <(gh run list --workflow benchmarks.yml --branch master \
+            --event push --status success --limit 20 --json databaseId \
+            --jq '.[].databaseId')
+          echo "::notice::No published master benchmark baseline was found; skipping comparison."
+          echo "found=false" >> "${GITHUB_OUTPUT}"
+      - uses: actions/download-artifact@v7
+        if: steps.baseline-run.outputs.found == 'true'
+        with:
+          name: benchmark-baselines
+          path: benchmark-baselines
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.baseline-run.outputs.run_id }}
+      - name: Compare benchmarks for each Ruby version
+        if: steps.baseline-run.outputs.found == 'true'
+        run: |
+          mkdir -p benchmark-comparisons
+          for current in benchmark-current/*.json; do
+            report="$(basename "${current}")"
+            baseline="benchmark-baselines/${report}"
+            if [[ ! -f "${baseline}" ]]; then
+              echo "::error::Missing baseline report: ${report}"
+              exit 1
+            fi
+            ruby benchmark/compare.rb "${baseline}" "${current}" \
+              > "benchmark-comparisons/${report%.json}.txt"
+          done
+      - name: Add comparisons to job summary
+        if: steps.baseline-run.outputs.found == 'true'
+        run: |
+          for comparison in benchmark-comparisons/*.txt; do
+            echo "## $(basename "${comparison}" .txt)" >> "${GITHUB_STEP_SUMMARY}"
+            echo '```text' >> "${GITHUB_STEP_SUMMARY}"
+            cat "${comparison}" >> "${GITHUB_STEP_SUMMARY}"
+            echo '```' >> "${GITHUB_STEP_SUMMARY}"
+          done
+      - uses: actions/upload-artifact@v6
+        if: steps.baseline-run.outputs.found == 'true'
+        with:
+          name: benchmark-comparisons
+          path: |
+            benchmark-comparisons/*.txt
+            benchmark-current/*.json
+          if-no-files-found: error

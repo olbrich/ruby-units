@@ -599,7 +599,8 @@ arbitrary unit conversions. In some cases, these conversions can result in the
 creation and garbage collection of a lot of intermediate objects during
 calculations. This in turn can have a negative impact on performance. The design
 of ruby-units has emphasized accuracy over speed. YMMV if you are doing a lot of
-math involving units.
+math involving units. Repeatable performance and memory baselines are available
+in [benchmark/](benchmark/).
 
 ## Support Policy
 
