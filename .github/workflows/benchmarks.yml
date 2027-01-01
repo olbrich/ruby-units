@@ -51,7 +51,9 @@ jobs:
       - uses: actions/upload-artifact@v6
         with:
           name: benchmark-baselines
-          path: benchmark-baselines/performance-*.json
+          path: |
+            benchmark-baselines/performance-*.json
+            benchmark-baselines/memory-*.json
           if-no-files-found: error
 
   compare-pull-request:
@@ -84,10 +86,10 @@ jobs:
           path: benchmark-baselines
           github-token: ${{ github.token }}
           run-id: ${{ steps.baseline-run.outputs.run_id }}
-      - name: Compare performance for each Ruby version
+      - name: Compare benchmarks for each Ruby version
         run: |
           mkdir -p benchmark-comparisons
-          for current in benchmark-current/performance-*.json; do
+          for current in benchmark-current/*.json; do
             report="$(basename "${current}")"
             baseline="benchmark-baselines/${report}"
             if [[ ! -f "${baseline}" ]]; then
@@ -110,5 +112,5 @@ jobs:
           name: benchmark-comparisons
           path: |
             benchmark-comparisons/*.txt
-            benchmark-current/performance-*.json
+            benchmark-current/*.json
           if-no-files-found: error

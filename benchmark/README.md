@@ -99,10 +99,10 @@ OUTPUT=benchmark-current RUBIES=3.3,4.0 bundle exec rake benchmark:matrix
 
 Matrix output directories can be compared directly with `benchmark:compare`.
 The benchmark workflow runs on pushes and pull requests to `master`. Successful
-master runs publish a `benchmark-baselines` artifact. Pull request runs
-download the latest successful master baseline, compare each Ruby version
-independently, attach the comparison reports as `benchmark-comparisons`, and
-add them to the job summary.
+Master runs publish performance and memory reports in a `benchmark-baselines`
+artifact. Pull request runs download the latest successful master baseline,
+compare each benchmark and Ruby version independently, attach the comparison
+reports as `benchmark-comparisons`, and add them to the job summary.
 
 For meaningful results, compare runs on the same machine and Ruby version with
 the system otherwise idle. Report generation contains Ruby, engine, platform,

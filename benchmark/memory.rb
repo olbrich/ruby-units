@@ -37,6 +37,8 @@ results = RubyUnitsBenchmark.workloads.map do |name, workload| # rubocop:disable
   GC.disable
   retained = Array.new(options[:iterations]) { workload.call }
   allocated_after = gc_stat_value(:total_allocated_objects)
+  GC.enable
+  GC.start
   heap_after = gc_stat_value(:heap_live_slots)
   rss_after = resident_size_kib
   allocated_objects = allocated_after - allocated_before if allocated_before && allocated_after
@@ -54,7 +56,6 @@ results = RubyUnitsBenchmark.workloads.map do |name, workload| # rubocop:disable
     "rss_delta_kib" => rss_after - rss_before
   }
   retained.clear
-  GC.enable
   GC.start
   result
 end # rubocop:enable Metrics/BlockLength
