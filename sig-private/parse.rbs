@@ -1,8 +1,29 @@
 module RubyUnits
   module Parse
-    MIXED_RATIONAL_RE: Regexp
+    MIXED_RATIONAL_REGEXP: Regexp
+    DIGITS_REGEXP: Regexp
+    DECIMAL_REGEXP: Regexp
+    UNSIGNED_NUMBER_REGEXP: Regexp
+    SCI_NUMBER_REGEXP: Regexp
+    FRACTION_REGEXP: Regexp
+    RATIONAL_BODY_REGEXP: Regexp
+    RATIONAL_NUMBER_REGEXP: Regexp
+    COMPLEX_NUMBER_REGEXP: Regexp
+    NUMERIC_TOKEN_REGEXP: Regexp
+    ANY_NUMBER_REGEXP: Regexp
+    NUMBER_AT_START_REGEXP: Regexp
+    DENOMINATOR_NUMBER_REGEXP: Regexp
+    COMPLEX_PARTS_REGEXP: Regexp
+
     def self?.rational: (String str) -> Rational
     def self?.invalid_rational!: (String str) -> void
     def self?.mixed_rational: (String, String, String) -> Rational
+    def self?.divide_denominator: (Numeric, String) -> [Numeric, String]
+    def self?.denominator_divisor: (MatchData) -> Numeric
+    def self?.number_from_match: (MatchData) -> Numeric
+    def self?.complex_number: (String) -> Complex
+    def self?.decimal_number: (String) -> Numeric
+    def self?.normalize_number: (Numeric) -> Numeric
+    def self?.into_scalar_and_units: (String str) -> [Numeric, String]
   end
 end

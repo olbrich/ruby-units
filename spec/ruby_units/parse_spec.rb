@@ -1,4 +1,8 @@
-require 'ruby_units/parse'
+# frozen_string_literal: true
+
+require "ruby_units/parse"
+require "bigdecimal"
+
 RSpec.describe RubyUnits::Parse do
   describe ".rational" do
     it "parses simple fractions" do
@@ -103,6 +107,93 @@ RSpec.describe RubyUnits::Parse do
 
     it "parses with spaces around a separator" do
       expect(described_class.rational("1 - 1/2")).to eq(Rational(3, 2))
+    end
+  end
+
+  describe ".into_scalar_and_units" do
+    it "splits number and unit" do
+      expect(described_class.into_scalar_and_units("10 kg")).to eq([10, "kg"])
+    end
+
+    it "uses an implicit scalar of one when there is no leading number" do
+      expect(described_class.into_scalar_and_units("  kg  ")).to eq([1, "kg"])
+      expect(described_class.into_scalar_and_units("m2")).to eq([1, "m2"])
+      expect(described_class.into_scalar_and_units("")).to eq([1, ""])
+    end
+
+    it "divides out a denominator quantity from an implicit scalar" do
+      expect(described_class.into_scalar_and_units("mg/100 ml")).to eq([Rational(1, 100), "mg/ml"])
+      expect { described_class.into_scalar_and_units("mg/0 ml") }.to raise_error(ZeroDivisionError)
+    end
+
+    it "handles decimals, scientific notation, and numbers without units" do
+      expect(described_class.into_scalar_and_units(" -.25e+2m")).to eq([-25, "m"])
+      expect(described_class.into_scalar_and_units("1.5")).to eq([1.5, ""])
+      expect(described_class.into_scalar_and_units("123456789012345678901 kg")).to eq(
+        [123_456_789_012_345_678_901, "kg"]
+      )
+    end
+
+    it "preserves non-finite numeric values" do
+      expect(described_class.into_scalar_and_units("1e400 m")).to eq([Float::INFINITY, "m"])
+      expect(described_class.into_scalar_and_units("1e400+0i ohm")).to eq([Complex(Float::INFINITY, 0), "ohm"])
+    end
+
+    it "parses simple and mixed fractions without losing precision" do
+      expect(described_class.into_scalar_and_units("(3/4) m")).to eq([Rational(3, 4), "m"])
+      expect(described_class.into_scalar_and_units("-1 - 1/2m")).to eq([Rational(-3, 2), "m"])
+      expect(described_class.into_scalar_and_units("1_000 1/2 m")).to eq([Rational(2001, 2), "m"])
+    end
+
+    it "parses complex numbers and distinguishes inches from imaginary numbers" do
+      expect(described_class.into_scalar_and_units("1e-2-3e+1iohm")).to eq([Complex(0.01, -30), "ohm"])
+      expect(described_class.into_scalar_and_units("-2i m")).to eq([Complex(0, -2), "m"])
+      expect(described_class.into_scalar_and_units("1im")).to eq([1, "im"])
+      expect(described_class.into_scalar_and_units("1in")).to eq([1, "in"])
+    end
+
+    it "divides out numbers in the unit denominator" do
+      expect(described_class.into_scalar_and_units("5 mg/100 ml")).to eq([Rational(1, 20), "mg/ml"])
+      expect(described_class.into_scalar_and_units("5mg/100ml")).to eq([Rational(1, 20), "mg/ml"])
+      expect(described_class.into_scalar_and_units("1/2 mg/4 ml")).to eq([Rational(1, 8), "mg/ml"])
+      expect(described_class.into_scalar_and_units("1 m/2")).to eq([Rational(1, 2), "m"])
+      expect(described_class.into_scalar_and_units("2 m/s^2")).to eq([2, "m/s^2"])
+    end
+
+    it "rejects nil and zero denominators" do
+      expect { described_class.into_scalar_and_units(nil) }.to raise_error(ArgumentError)
+      expect { described_class.into_scalar_and_units("1/0 m") }.to raise_error(ZeroDivisionError)
+      expect { described_class.into_scalar_and_units("1 m/0.0 s") }.to raise_error(ZeroDivisionError)
+    end
+
+    context "when BigDecimal is configured" do
+      around do |example|
+        configuration = RubyUnits.configuration
+        previous = configuration.use_bigdecimal
+        configuration.use_bigdecimal = true
+        example.run
+      ensure
+        configuration.use_bigdecimal = previous
+      end
+
+      it "uses BigDecimal for decimal components" do
+        expect(described_class.into_scalar_and_units("1.5 mg/4 ml")).to eql([BigDecimal("0.375"), "mg/ml"])
+      end
+
+      it "uses BigDecimal for complex components" do
+        scalar, = described_class.into_scalar_and_units("0.1+0.2i ohm")
+        expect(scalar.real).to eql(BigDecimal("0.1"))
+        expect(scalar.imaginary).to eql(BigDecimal("0.2"))
+      end
+    end
+  end
+
+  describe "ANY_NUMBER_REGEXP" do
+    it "exposes the original numeric text in a type-specific named capture" do
+      pattern = described_class::ANY_NUMBER_REGEXP
+      expect(pattern.match("1+2i ohm")[:complex]).to eq("1+2i")
+      expect(pattern.match("1 - 1/2 m")[:rational]).to eq("1 - 1/2")
+      expect(pattern.match("1e-3kg")[:sci]).to eq("1e-3")
     end
   end
 end
