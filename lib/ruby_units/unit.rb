@@ -85,8 +85,11 @@ module RubyUnits
     # Complex numbers: 1+2i, 1.0+2.0i, -1-1i, etc.
     COMPLEX_NUMBER = /(?<real>#{SCI_NUMBER})?(?<imaginary>#{SCI_NUMBER})i\b/
     # Any Complex, Rational, or scientific number
-    ANY_NUMBER = /(#{COMPLEX_NUMBER}|#{RATIONAL_NUMBER}|#{SCI_NUMBER})/
-    ANY_NUMBER_REGEX = /(?:#{ANY_NUMBER})?\s?([^-\d.].*)?/
+    # @deprecated Use {RubyUnits::Parse.into_scalar_and_units} instead.
+    ANY_NUMBER = /(#{COMPLEX_NUMBER}|#{RATIONAL_NUMBER}|#{SCI_NUMBER})/ # steep:ignore DeprecatedReference
+    # @deprecated Use {RubyUnits::Parse.into_scalar_and_units} instead.
+    ANY_NUMBER_REGEX = /(?:#{ANY_NUMBER})?\s?([^-\d.].*)?/ # steep:ignore DeprecatedReference
+    deprecate_constant :ANY_NUMBER, :ANY_NUMBER_REGEX
     NUMBER_REGEX = /(?<scalar>#{SCI_NUMBER}*)\s*(?<unit>.+)?/ # a number followed by a unit
     UNIT_STRING_REGEX = %r{#{SCI_NUMBER}*\s*([^/]*)/*(.+)*}
     TOP_REGEX = /(?<unit_part>[^ *]+)(?:\^|\*\*)(?<exponent>[\d-]+)/
@@ -435,10 +438,14 @@ module RubyUnits
     # Parse a string consisting of a number and a unit string
     # NOTE: This does not properly handle units formatted like '12mg/6ml'
     #
+    # @deprecated Use {RubyUnits::Parse.into_scalar_and_units} instead; results may differ.
     # @param [String] string
     # @return [Array(Numeric, String)] consisting of [number, "unit"]
     def self.parse_into_numbers_and_units(string)
-      num, unit = string.scan(ANY_NUMBER_REGEX).first
+      warn "DEPRECATION WARNING: Unit.parse_into_numbers_and_units is deprecated. " \
+           "Use RubyUnits::Parse.into_scalar_and_units instead."
+
+      num, unit = string.scan(ANY_NUMBER_REGEX).first # steep:ignore DeprecatedReference
 
       [
         case num
@@ -2074,32 +2081,31 @@ module RubyUnits
     # @param [Array] options original options passed to initialize
     # @return [void]
     def cache_unit_if_needed(options)
-      unary_unit = units || ""
-
       # Cache units parsed from strings if they meet criteria
       cache_parsed_string_unit(options[0]) if options.first.is_a?(String)
 
       # Cache unary units if not already cached and not temperature units
-      cache_unary_unit(unary_unit)
+      cache_unary_unit(units)
     end
 
     # Cache a unit parsed from a string if it meets criteria
     # @param [String] option_string
     # @return [void]
     def cache_parsed_string_unit(option_string)
-      _opt_scalar, opt_units = unit_class.parse_into_numbers_and_units(option_string)
+      _opt_scalar, opt_units = RubyUnits::Parse.into_scalar_and_units(option_string)
+
       return unless opt_units && !opt_units.empty?
 
-      unit_class.cached.set(opt_units, scalar == 1 ? self : opt_units.to_unit)
+      unit_class.cached.set(opt_units, scalar == 1 ? self : unit_class.new(opt_units))
     end
 
     # Cache a unary unit if appropriate
     # @param [String] unary_unit
     # @return [void]
     def cache_unary_unit(unary_unit)
-      return if unary_unit == ""
+      return if unary_unit.to_s == ""
 
-      unit_class.cached.set(unary_unit, scalar == 1 ? self : unary_unit.to_unit)
+      unit_class.cached.set(unary_unit, scalar == 1 ? self : unit_class.new(unary_unit))
     end
 
     # Freeze all instance variables

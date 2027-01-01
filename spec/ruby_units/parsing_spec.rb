@@ -125,4 +125,37 @@ RSpec.describe "Parsing" do
     # make sure that underscores in the unit name are handled correctly
     it { expect(RubyUnits::Unit.new("1_000 square_meter")).to eq(RubyUnits::Unit.new("1000 m^2")) }
   end
+
+  describe ".parse_into_numbers_and_units" do
+    it "warns with the replacement while preserving the existing result" do
+      expect { expect(RubyUnits::Unit.parse_into_numbers_and_units("")).to eq([1, ""]) }
+        .to output(/Unit\.parse_into_numbers_and_units is deprecated.*RubyUnits::Parse\.into_scalar_and_units/)
+        .to_stderr
+    end
+
+    it "does not warn during ordinary unit construction" do
+      expect { RubyUnits::Unit.new("1 kg") }
+        .not_to output(/Unit\.parse_into_numbers_and_units is deprecated/).to_stderr
+    end
+
+    context "when deprecation warnings are enabled" do
+      around do |example|
+        previous = Warning[:deprecated]
+        Warning[:deprecated] = true
+        example.run
+      ensure
+        Warning[:deprecated] = previous
+      end
+
+      it "deprecates ANY_NUMBER without removing it" do
+        expect { expect(RubyUnits::Unit::ANY_NUMBER).to be_a(Regexp) }
+          .to output(/constant RubyUnits::Unit::ANY_NUMBER is deprecated/).to_stderr
+      end
+
+      it "deprecates ANY_NUMBER_REGEX without removing it" do
+        expect { expect(RubyUnits::Unit::ANY_NUMBER_REGEX).to be_a(Regexp) }
+          .to output(/constant RubyUnits::Unit::ANY_NUMBER_REGEX is deprecated/).to_stderr
+      end
+    end
+  end
 end

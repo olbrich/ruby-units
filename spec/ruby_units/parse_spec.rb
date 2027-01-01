@@ -152,6 +152,88 @@ RSpec.describe RubyUnits::Parse do
       expect(described_class.into_scalar_and_units("1in")).to eq([1, "in"])
     end
 
+    it "combines feet and fractional inches exactly" do
+      expect(described_class.into_scalar_and_units(%(-5' 3/4"))).to eql([Rational(-81, 16), "ft"])
+      expect(described_class.into_scalar_and_units(%(-5' 1 3/4"))).to eql([Rational(-247, 48), "ft"])
+      expect(described_class.into_scalar_and_units(%(-0' 6"))).to eql([Rational(-1, 2), "ft"])
+    end
+
+    [
+      "5 feet 6 inches", "5 feet 6 inch", "5ft 6in", "5 ft 6 in",
+      %(5'6"), %(5' 6"), "5 ft, 6 in", %(5',6")
+    ].each do |input|
+      it "parses #{input.inspect} as feet and inches" do
+        expect(described_class.into_scalar_and_units(input)).to eql([Rational(11, 2), "ft"])
+      end
+    end
+
+    it "does not change other units" do
+      expect(described_class.into_scalar_and_units("1 foot 0 inches")).to eql([1, "ft"])
+      expect(described_class.into_scalar_and_units("5 ft")).to eq([5, "ft"])
+      expect(described_class.into_scalar_and_units("5 ft 6 s")).to eq([5, "ft 6 s"])
+    end
+
+    it "accepts a comma before fractional inches" do
+      expect(described_class.into_scalar_and_units(%(-5', 3/4"))).to eql([Rational(-81, 16), "ft"])
+    end
+
+    it "rejects a zero denominator in the inch component" do
+      expect { described_class.into_scalar_and_units(%(5' 1/0")) }.to raise_error(ZeroDivisionError)
+    end
+
+    it "combines pounds and ounces exactly" do
+      expect(described_class.into_scalar_and_units("6lbs 5oz")).to eql([Rational(101, 16), "lbs"])
+      expect(described_class.into_scalar_and_units("-6 pounds, 5 3/4 ounces")).to eql([Rational(-407, 64), "lbs"])
+      expect(described_class.into_scalar_and_units("-0 lb 8 oz")).to eql([Rational(-1, 2), "lbs"])
+      expect(described_class.into_scalar_and_units("5 lbs")).to eq([5, "lbs"])
+    end
+
+    {
+      "-6lbs 5oz" => Rational(-101, 16),
+      "-6lbs 5 3/4oz" => Rational(-407, 64),
+      "6lbs 5.5oz" => 6.34375,
+      "-6 lbs, .5 oz" => -6.03125,
+      "-4 lbs 12-1/2 oz" => Rational(-153, 32)
+    }.each do |input, scalar|
+      it "parses #{input.inspect} as pounds and ounces" do
+        expect(described_class.into_scalar_and_units(input)).to eql([scalar, "lbs"])
+      end
+    end
+
+    it "combines stone and pounds exactly" do
+      expect(described_class.into_scalar_and_units("14 stone 4")).to eql([Rational(100, 7), "stone"])
+      expect(described_class.into_scalar_and_units("-14 st, 4 1/2 lbs")).to eql([Rational(-401, 28), "stone"])
+      expect(described_class.into_scalar_and_units("2 st 14 lb")).to eql([3, "stone"])
+    end
+
+    {
+      "14 st 4" => Rational(100, 7),
+      "14 stone, 4 pounds" => Rational(100, 7),
+      "-14 stone, 4 pounds" => Rational(-100, 7),
+      "14 st, 4 lbs" => Rational(100, 7),
+      "14 stone 4.5" => 14.321428571428571,
+      "-14 stone 4.5 lbs" => -14.321428571428571,
+      "-14 stone, 4 1/2 lbs" => Rational(-401, 28)
+    }.each do |input, scalar|
+      it "parses #{input.inspect} as stone and pounds" do
+        expect(described_class.into_scalar_and_units(input)).to eql([scalar, "stone"])
+      end
+    end
+
+    it "parses clock durations as exact hours" do
+      expect(described_class.into_scalar_and_units("1:23")).to eql([Rational(83, 60), "h"])
+      expect(described_class.into_scalar_and_units("1:23:45")).to eql([Rational(67, 48), "h"])
+      expect(described_class.into_scalar_and_units("1:23:45.67")).to eql([Rational(502_567, 360_000), "h"])
+      expect(described_class.into_scalar_and_units("1:23:45.200")).to eql([Rational(12_563, 9_000), "h"])
+      expect(described_class.into_scalar_and_units("-0:30")).to eql([Rational(-1, 2), "h"])
+      expect(described_class.into_scalar_and_units("1:00")).to eql([1, "h"])
+    end
+
+    it "rejects zero denominators in compound measurements" do
+      expect { described_class.into_scalar_and_units("6 lbs 1/0 oz") }.to raise_error(ZeroDivisionError)
+      expect { described_class.into_scalar_and_units("1 st 1/0 lb") }.to raise_error(ZeroDivisionError)
+    end
+
     it "divides out numbers in the unit denominator" do
       expect(described_class.into_scalar_and_units("5 mg/100 ml")).to eq([Rational(1, 20), "mg/ml"])
       expect(described_class.into_scalar_and_units("5mg/100ml")).to eq([Rational(1, 20), "mg/ml"])
@@ -184,6 +266,19 @@ RSpec.describe RubyUnits::Parse do
         scalar, = described_class.into_scalar_and_units("0.1+0.2i ohm")
         expect(scalar.real).to eql(BigDecimal("0.1"))
         expect(scalar.imaginary).to eql(BigDecimal("0.2"))
+      end
+
+      it "uses BigDecimal for decimal inch components" do
+        expect(described_class.into_scalar_and_units(%(5' 1.5"))).to eql([BigDecimal("5.125"), "ft"])
+      end
+
+      it "uses BigDecimal for decimal ounce components" do
+        expect(described_class.into_scalar_and_units("6 lbs 1.5 oz")).to eql([BigDecimal("6.09375"), "lbs"])
+        expect(described_class.into_scalar_and_units("-6 lbs, .5 oz")).to eql([BigDecimal("-6.03125"), "lbs"])
+      end
+
+      it "keeps clock fractions exact" do
+        expect(described_class.into_scalar_and_units("1:23:45.67")).to eql([Rational(502_567, 360_000), "h"])
       end
     end
   end

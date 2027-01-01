@@ -54,7 +54,30 @@ module RubyUnits
         (?<imaginary>#{SCI_NUMBER_REGEXP})
       )i\z
     /x
-    private_constant :NUMBER_AT_START_REGEXP, :DENOMINATOR_NUMBER_REGEXP, :COMPLEX_PARTS_REGEXP
+    COMPOUND_PART_REGEXP = /(?:#{RATIONAL_NUMBER_REGEXP}|#{SCI_NUMBER_REGEXP})/
+    FEET_AND_INCHES_REGEXP = /
+      \A\s*(?<whole>[+-]?#{DIGITS_REGEXP})\s*(?:'|ft|feet|foot)
+      [\s,]*(?<part>#{COMPOUND_PART_REGEXP})\s*(?:"|in(?:ch(?:es)?)?)\s*\z
+    /x
+    POUNDS_AND_OUNCES_REGEXP = /
+      \A\s*(?<whole>[+-]?#{DIGITS_REGEXP})\s*(?:\#|lbs?|lbm|pound-mass|pounds?)
+      [\s,]*(?<part>#{COMPOUND_PART_REGEXP})\s*(?:ozs?|ounces?)\s*\z
+    /x
+    STONE_AND_POUNDS_REGEXP = /
+      \A\s*(?<whole>[+-]?#{DIGITS_REGEXP})\s*(?:sts?|stones?)
+      [\s,]*(?<part>#{COMPOUND_PART_REGEXP})\s*(?:\#|lbs?|lbm|pound-mass|pounds?)?\s*\z
+    /x
+    CLOCK_REGEXP = /
+      \A\s*(?<hours>[+-]?\d+):(?<minutes>\d+)(?::(?<seconds>\d+(?:\.\d+)?))?\s*\z
+    /x
+    COMPOUND_FORMATS = [
+      [FEET_AND_INCHES_REGEXP, 12, "ft"],
+      [POUNDS_AND_OUNCES_REGEXP, 16, "lbs"],
+      [STONE_AND_POUNDS_REGEXP, 14, "stone"]
+    ].freeze
+    private_constant :NUMBER_AT_START_REGEXP, :DENOMINATOR_NUMBER_REGEXP, :COMPLEX_PARTS_REGEXP,
+                     :COMPOUND_PART_REGEXP, :FEET_AND_INCHES_REGEXP, :POUNDS_AND_OUNCES_REGEXP,
+                     :STONE_AND_POUNDS_REGEXP, :CLOCK_REGEXP, :COMPOUND_FORMATS
 
     # Parse a string to a rational number, also handles mixed fractions.
     # The whole part of a mixed fraction must be a valid integer.
@@ -89,6 +112,7 @@ module RubyUnits
     # This method assumes that any text following a number is the unit and does not check it against defined units.
     # When no leading number is present, the scalar defaults to 1.
     # Denominator quantities are divided into the scalar, preserving their units.
+    # Compound measurements may use a comma between their components.
     # Decimal and scientific values use Float or the configured BigDecimal mode.
     # A pure imaginary number must be separated from a unit starting with a
     # letter or underscore, so that "1in" remains one inch rather than 1i n.
@@ -103,6 +127,10 @@ module RubyUnits
     #  "2.0 m" => [2, "m"]
     #  "2.1 m" => [2.1, "m"]
     #  "5 mg/100 ml" => [Rational(1, 20), "mg/ml"]
+    #  "-5' 3/4\"" => [Rational(-81, 16), "ft"]
+    #  "6 lbs 5 oz" => [Rational(101, 16), "lbs"]
+    #  "14 stone 4 lbs" => [Rational(100, 7), "stone"]
+    #  "1:30" => [Rational(3, 2), "h"]
     #
     # @param str [String]
     # @return [Array(Numeric, String)] scalar and units
@@ -112,13 +140,54 @@ module RubyUnits
       raise ArgumentError, "invalid format" unless str
 
       str = str.to_s
+      compound = compound_scalar_and_units(str)
+      return compound if compound
+
+      scalar_and_units(str)
+    end
+
+    private
+
+    def scalar_and_units(str)
       match = NUMBER_AT_START_REGEXP.match(str)
       return divide_denominator(1, str.strip) unless match
 
       divide_denominator(number_from_match(match), match.post_match.strip)
     end
 
-    private
+    def compound_scalar_and_units(str)
+      clock = CLOCK_REGEXP.match(str)
+      return clock_duration(clock) if clock
+
+      compound_units(str)
+    end
+
+    def compound_units(str)
+      COMPOUND_FORMATS.each do |pattern, divisor, unit|
+        match = pattern.match(str)
+        return compound_measure(match, divisor, unit) if match
+      end
+      nil
+    end
+
+    def compound_measure(match, divisor, unit)
+      whole = match[:whole] || raise(ArgumentError, "invalid whole component")
+      part = NUMBER_AT_START_REGEXP.match(match[:part]) || raise(ArgumentError, "invalid fractional component")
+      compound_value(whole, number_from_match(part).quo(divisor), unit)
+    end
+
+    def clock_duration(match)
+      hours = match[:hours] || raise(ArgumentError, "invalid clock hours")
+      minutes = match[:minutes] || raise(ArgumentError, "invalid clock minutes")
+      seconds = match[:seconds] || "0"
+      fraction = Rational(minutes, 60) + Rational(seconds).quo(3600)
+      compound_value(hours, fraction, "h")
+    end
+
+    def compound_value(whole_text, part, unit)
+      whole = Integer(whole_text, 10)
+      [normalize_number(whole_text.start_with?("-") ? -part + whole : part + whole), unit]
+    end
 
     def divide_denominator(scalar, unit)
       match = DENOMINATOR_NUMBER_REGEXP.match(unit)
