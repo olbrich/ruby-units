@@ -22,6 +22,8 @@ bundle exec ruby benchmark/performance.rb --iterations 1000 --repetitions 11
 The paired `cache/parse-hit` and `cache/parse-miss` workloads show the benefit
 of the parsed-unit cache. The miss workload includes clearing the cache before
 each parse.
+Formatting is split into `format/cached` and `format/uncached` so the
+memoized-output fast path does not hide formatting regressions.
 
 ## Memory
 

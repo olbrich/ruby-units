@@ -72,21 +72,30 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          run_id="$(gh run list --workflow benchmarks.yml --branch master \
-            --status success --limit 1 --json databaseId \
-            --jq '.[0].databaseId')"
-          if [[ -z "${run_id}" || "${run_id}" == "null" ]]; then
-            echo "::error::No successful master benchmark baseline was found."
-            exit 1
-          fi
-          echo "run_id=${run_id}" >> "${GITHUB_OUTPUT}"
+          while read -r candidate; do
+            artifact="$(gh api \
+              "repos/${GITHUB_REPOSITORY}/actions/runs/${candidate}/artifacts" \
+              --jq '.artifacts[] | select(.name == "benchmark-baselines" and .expired == false) | .name' \
+              | head -n 1)"
+            if [[ -n "${artifact}" ]]; then
+              echo "run_id=${candidate}" >> "${GITHUB_OUTPUT}"
+              echo "found=true" >> "${GITHUB_OUTPUT}"
+              exit 0
+            fi
+          done < <(gh run list --workflow benchmarks.yml --branch master \
+            --event push --status success --limit 20 --json databaseId \
+            --jq '.[].databaseId')
+          echo "::notice::No published master benchmark baseline was found; skipping comparison."
+          echo "found=false" >> "${GITHUB_OUTPUT}"
       - uses: actions/download-artifact@v7
+        if: steps.baseline-run.outputs.found == 'true'
         with:
           name: benchmark-baselines
           path: benchmark-baselines
           github-token: ${{ github.token }}
           run-id: ${{ steps.baseline-run.outputs.run_id }}
       - name: Compare benchmarks for each Ruby version
+        if: steps.baseline-run.outputs.found == 'true'
         run: |
           mkdir -p benchmark-comparisons
           for current in benchmark-current/*.json; do
@@ -100,6 +109,7 @@ jobs:
               > "benchmark-comparisons/${report%.json}.txt"
           done
       - name: Add comparisons to job summary
+        if: steps.baseline-run.outputs.found == 'true'
         run: |
           for comparison in benchmark-comparisons/*.txt; do
             echo "## $(basename "${comparison}" .txt)" >> "${GITHUB_STEP_SUMMARY}"
@@ -108,6 +118,7 @@ jobs:
             echo '```' >> "${GITHUB_STEP_SUMMARY}"
           done
       - uses: actions/upload-artifact@v6
+        if: steps.baseline-run.outputs.found == 'true'
         with:
           name: benchmark-comparisons
           path: |

@@ -29,11 +29,10 @@ end
 
 results = RubyUnitsBenchmark.workloads.map do |name, workload| # rubocop:disable Metrics/BlockLength
   options[:warmup].times { workload.call }
-  GC.start
-
-  allocated_before = gc_stat_value(:total_allocated_objects)
-  heap_before = gc_stat_value(:heap_live_slots)
   rss_before = resident_size_kib
+  GC.start
+  heap_before = gc_stat_value(:heap_live_slots)
+  allocated_before = gc_stat_value(:total_allocated_objects)
   GC.disable
   retained = Array.new(options[:iterations]) { workload.call }
   allocated_after = gc_stat_value(:total_allocated_objects)

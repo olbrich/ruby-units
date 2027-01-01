@@ -29,7 +29,8 @@ module RubyUnitsBenchmark
       "convert/temperature" => -> { temperature.convert_to("tempC") },
       "arithmetic/add" => -> { length + addend },
       "arithmetic/multiply" => -> { velocity * duration },
-      "format" => -> { velocity.to_s },
+      "format/cached" => -> { velocity.to_s },
+      "format/uncached" => -> { RubyUnits::Unit.new(9.81, "m/s").to_s },
       "cache/parse-hit" => -> { RubyUnits::Unit.new(cached_input) },
       "cache/parse-miss" => lambda {
         RubyUnits::Unit.clear_cache
