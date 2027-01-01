@@ -2095,6 +2095,7 @@ module RubyUnits
       _opt_scalar, opt_units = RubyUnits::Parse.into_scalar_and_units(option_string)
 
       return unless opt_units && !opt_units.empty?
+      return if unit_class.cached.should_skip_caching?(opt_units)
 
       unit_class.cached.set(opt_units, scalar == 1 ? self : unit_class.new(opt_units))
     end
@@ -2104,6 +2105,7 @@ module RubyUnits
     # @return [void]
     def cache_unary_unit(unary_unit)
       return if unary_unit.to_s == ""
+      return if unit_class.cached.should_skip_caching?(unary_unit)
 
       unit_class.cached.set(unary_unit, scalar == 1 ? self : unit_class.new(unary_unit))
     end

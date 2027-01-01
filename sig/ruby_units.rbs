@@ -31,6 +31,7 @@ module RubyUnits
     def set: (untyped key, untyped value) -> untyped
     def keys: () -> ::Array[String]
     def clear: () -> Hash[String, untyped]
+    def should_skip_caching?: (String key) -> (bool | Integer | nil)
   end
 
   class Unit < Numeric
