@@ -1753,19 +1753,38 @@ module RubyUnits
 
     # String formatting helper methods for to_s
 
+    # Split a compound-unit remainder into integer and fraction text, carrying
+    # a fraction that rationalizes to 1 into the minor and major units.
+    # @param whole [Integer] the whole major-unit count
+    # @param part [Numeric] the remaining minor-unit quantity
+    # @param parts_per_whole [Integer] number of minor units per major unit
+    # @param precision [Numeric] precision for rationalization
+    # @return [Array(Integer, Integer, String)] adjusted whole, minor, and fraction string
+    def rationalize_compound_unit(whole, part, parts_per_whole, precision)
+      improper, frac = part.divmod(1)
+      return [whole, improper, ""] if frac.zero?
+
+      rationalized = frac.rationalize(precision)
+      return [whole, improper, ""] if rationalized.zero?
+      return [whole, improper, "-#{rationalized}"] unless rationalized == 1
+
+      carry, improper = (improper + 1).divmod(parts_per_whole)
+      [whole + carry, improper, ""]
+    end
+
     # Format compound units (like feet/inches, lbs/oz, stone/lbs)
     # @param whole [Numeric] the whole part
     # @param part [Numeric] the fractional part
     # @param whole_unit [String] the unit for the whole part
     # @param part_unit [String] the unit for the fractional part
+    # @param parts_per_whole [Integer] number of minor units per major unit
     # @param precision [Float] precision for rationalization
     # @return [String] formatted compound unit string
-    def format_compound_unit(whole, part, whole_unit, part_unit, precision: nil)
+    def format_compound_unit(whole, part, whole_unit, part_unit, parts_per_whole:, precision: nil)
       configuration = RubyUnits.configuration
       precision ||= configuration.default_precision
       separator = configuration.separator
-      improper, frac = part.divmod(1)
-      frac_str = unit_class.format_fraction(frac, precision: precision)
+      whole, improper, frac_str = rationalize_compound_unit(whole, part, parts_per_whole, precision)
       sign = negative? ? "-" : ""
       "#{sign}#{whole}#{separator}#{whole_unit} #{improper}#{frac_str}#{separator}#{part_unit}"
     end
@@ -1775,8 +1794,7 @@ module RubyUnits
     # @return [String] formatted string
     def to_feet_inches(precision: RubyUnits.configuration.default_precision)
       feet, inches = convert_to("in").scalar.abs.divmod(INCHES_IN_FOOT)
-      improper, frac = inches.divmod(1)
-      frac_str = unit_class.format_fraction(frac, precision: precision)
+      feet, improper, frac_str = rationalize_compound_unit(feet, inches, INCHES_IN_FOOT, precision)
       sign = negative? ? "-" : ""
       "#{sign}#{feet}'#{improper}#{frac_str}\""
     end
@@ -1786,7 +1804,7 @@ module RubyUnits
     # @return [String] formatted string
     def to_pounds_ounces(precision: RubyUnits.configuration.default_precision)
       pounds, ounces = convert_to("oz").scalar.abs.divmod(OUNCES_IN_POUND)
-      format_compound_unit(pounds, ounces, "lbs", "oz", precision: precision)
+      format_compound_unit(pounds, ounces, "lbs", "oz", parts_per_whole: OUNCES_IN_POUND, precision: precision)
     end
 
     # Convert to string representation for stone/pounds format
@@ -1794,7 +1812,7 @@ module RubyUnits
     # @return [String] formatted string
     def to_stone_pounds(precision: RubyUnits.configuration.default_precision)
       stone, pounds = convert_to("lbs").scalar.abs.divmod(POUNDS_IN_STONE)
-      format_compound_unit(stone, pounds, "stone", "lbs", precision: precision)
+      format_compound_unit(stone, pounds, "stone", "lbs", parts_per_whole: POUNDS_IN_STONE, precision: precision)
     end
 
     # Handle string target_units conversion
