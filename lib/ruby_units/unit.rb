@@ -1174,6 +1174,7 @@ module RubyUnits
     # Calculates the n-th root of a unit
     # Returns the nth root of a unit.
     # If exponent < 0, returns 1/unit^(1/exponent)
+    # The result is in base units when the units themselves have no nth root (e.g. the square root of an acre)
     #
     # @param exponent [Integer] the root degree (must be an integer, cannot be 0)
     # @return [Unit]
@@ -1191,19 +1192,21 @@ module RubyUnits
       signature_vector = signature_vector.map { _1 % exponent }
       raise ArgumentError, "Illegal root" unless signature_vector.max.zero?
 
-      result_numerator = @numerator.dup
-      result_denominator = @denominator.dup
+      result_numerator, result_denominator = [@numerator, @denominator].map do |units|
+        # a prefix and the unit after it are one term
+        terms = (units - UNITY_ARRAY).chunk_while { |unit, _| unit_class.definition(unit).prefix? }.tally
+        # e.g. acre or km*m: only the base units can be divided into equal parts
+        return to_base.root(exponent) unless base? || terms.values.all? { (_1 % exponent).zero? }
 
-      items_to_remove_per_unit = exponent - 1
-      [[@numerator, result_numerator], [@denominator, result_denominator]].each do |source, result|
-        source.uniq.each do |item|
-          count = result.count(item)
-          count_over_exponent = count / exponent
-          removals = (count_over_exponent * items_to_remove_per_unit).to_int
-          removals.times { result.delete_at(result.index(item)) }
-        end
+        terms.flat_map { |term, count| term * ((count / exponent) + (count % exponent)) }
       end
-      unit_class.new(scalar: @scalar**Rational(1, exponent), numerator: result_numerator, denominator: result_denominator)
+
+      opts = unit_class.eliminate_terms(
+        @scalar**Rational(1, exponent),
+        result_numerator,
+        result_denominator
+      )
+      unit_class.new(opts)
     end
 
     # returns inverse of Unit (1/unit)
