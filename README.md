@@ -81,18 +81,69 @@ unit = Unit.new("1 kg m^2 s^-2")     # complex unit
 unit = Unit.new("1 mm")              # shorthand
 unit = "1 mm".to_unit                # convert string object
 unit = 5.to_unit                     # convert a Numeric to a unitless Unit
+unit = Unit.new("$1.50")             # currency, with units of USD
 unit = Unit.new('1/4 cup')           # Rational number
 unit = Unit.new('1+1i mm')           # Complex Number
 # keyword arguments
 unit = Unit.new(scalar: 1.5, numerator: ["<meter>"], denominator: ["<second>"])
 ```
 
+The dollar sign (`$`, for USD) is currently the only unit symbol supported
+before a number.
+
 ### Rules
 
-1. only 1 quantity per unit (with 2 exceptions... 6'5" and '8 lbs 8 oz')
+1. A quantity normally has one scalar; common combined measurements and
+   durations are also supported.
 2. use SI notation when possible
 3. spaces in units are allowed, but ones like '11/m' will be recognized as '11
    1/m'.
+
+### Compound unit formats
+
+Use `/` for rates and `*`, spaces, or exponents to combine units:
+
+```ruby
+Unit.new("10 m/s")
+Unit.new("2 kg*m/s^2")
+Unit.new("1 m s^-1")
+Unit.new("5 mg/100 ml").scalar  #=> (1/20), with units "mg/ml"
+```
+
+Combined measurements can also use feet and inches, pounds and ounces, or stone
+and pounds. Clock-style durations use hours and minutes, with optional seconds:
+
+```ruby
+Unit.new("5 ft 6 in")
+Unit.new("-5' 3/4\"")
+Unit.new("6 lbs, 5 oz")
+Unit.new("6 lbs, 5 3/4 oz")
+Unit.new("14 stone, 4 pounds")
+Unit.new("1:23:45.67")
+```
+
+The resulting `Unit` exposes its scalar and units:
+
+```ruby
+unit = Unit.new("-5' 3/4\"")
+unit.scalar  #=> (-81/16)
+unit.units   #=> "ft"
+```
+
+### Mixed fractions
+
+Write a mixed fraction with a space or hyphen between the whole and fractional
+parts. A leading minus sign applies to the entire value. Fractional values
+remain exact `Rational` numbers, unless the result is an integer:
+
+```ruby
+Unit.new("1 1/2 m").scalar   #=> (3/2)
+Unit.new("1-1/2 m").scalar   #=> (3/2)
+Unit.new("-1 1/2 m").scalar  #=> (-3/2)
+```
+
+The whole part must be an integer. Write the numerator and denominator without
+spaces around `/`; a zero denominator raises `ZeroDivisionError`.
 
 ### Guidance for coding assistants
 
@@ -599,7 +650,20 @@ arbitrary unit conversions. In some cases, these conversions can result in the
 creation and garbage collection of a lot of intermediate objects during
 calculations. This in turn can have a negative impact on performance. The design
 of ruby-units has emphasized accuracy over speed. YMMV if you are doing a lot of
-math involving units.
+math involving units. Repeatable performance and memory baselines are available
+in [benchmark/](benchmark/).
+
+## Deprecations
+
+- `RubyUnits::Unit.parse_into_numbers_and_units` is deprecated. Use `Unit.new`
+  to parse quantities and access their scalar and units; parsing results can
+  differ.
+- `RubyUnits::Unit::ANY_NUMBER` and `RubyUnits::Unit::ANY_NUMBER_REGEX` are
+  deprecated.
+- `Unit#signature` is deprecated. Use `compatible?` to compare units or `kind`
+  for a named classification; do not persist signature values.
+- Boolean `separator` configuration values are deprecated. Use `:space` instead
+  of `true` and `:none` instead of `false`.
 
 ## Support Policy
 

@@ -1,0 +1,45 @@
+module RubyUnits
+  module Parse
+    MIXED_RATIONAL_REGEXP: Regexp
+    DIGITS_REGEXP: Regexp
+    DECIMAL_REGEXP: Regexp
+    UNSIGNED_NUMBER_REGEXP: Regexp
+    SCI_NUMBER_REGEXP: Regexp
+    FRACTION_REGEXP: Regexp
+    RATIONAL_BODY_REGEXP: Regexp
+    RATIONAL_NUMBER_REGEXP: Regexp
+    COMPLEX_NUMBER_REGEXP: Regexp
+    NUMERIC_TOKEN_REGEXP: Regexp
+    ANY_NUMBER_REGEXP: Regexp
+    NUMBER_AT_START_REGEXP: Regexp
+    DOLLAR_PREFIX_REGEXP: Regexp
+    DENOMINATOR_NUMBER_REGEXP: Regexp
+    COMPLEX_PARTS_REGEXP: Regexp
+    COMPOUND_PART_REGEXP: Regexp
+    FEET_AND_INCHES_REGEXP: Regexp
+    POUNDS_AND_OUNCES_REGEXP: Regexp
+    STONE_AND_POUNDS_REGEXP: Regexp
+    CLOCK_REGEXP: Regexp
+    COMPOUND_FORMATS: Array[[Regexp, Integer, String]]
+
+    def self?.rational: (String str) -> Rational
+    def self?.invalid_rational!: (String str) -> void
+    def self?.mixed_rational: (String, String, String) -> Rational
+    def self?.scalar_and_units: (String) -> [Numeric, String]
+    def self?.dollar_scalar_and_units: (MatchData) -> [Numeric, String]
+    def self?.dollar_scalar: (MatchData) -> Numeric
+    def self?.validate_dollar_sign: (MatchData) -> void
+    def self?.compound_scalar_and_units: (String) -> [Numeric, String]?
+    def self?.compound_units: (String) -> [Numeric, String]?
+    def self?.compound_measure: (MatchData, Integer, String) -> [Numeric, String]
+    def self?.clock_duration: (MatchData) -> [Numeric, String]
+    def self?.compound_value: (String, Numeric, String) -> [Numeric, String]
+    def self?.divide_denominator: (Numeric, String) -> [Numeric, String]
+    def self?.denominator_divisor: (MatchData) -> Numeric
+    def self?.number_from_match: (MatchData) -> Numeric
+    def self?.complex_number: (String) -> Complex
+    def self?.decimal_number: (String) -> Numeric
+    def self?.normalize_number: (Numeric) -> Numeric
+    def into_scalar_and_units: (String str) -> [Numeric, String]
+  end
+end
