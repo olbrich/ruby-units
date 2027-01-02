@@ -497,7 +497,7 @@ RSpec.describe "Create some simple units" do
   end
 
   # feet/in form
-  ["5 feet 6 inches", "5 feet 6 inch", "5ft 6in", "5 ft 6 in", %(5'6"), %(5' 6")].each do |unit_string|
+  ["5 feet 6 inches", "5 feet 6 inch", "5ft 6in", "5 ft 6 in", "5 ft, 6 in", %(5'6"), %(5' 6"), %(5', 6")].each do |unit_string|
     describe unit_string do
       subject(:unit) { RubyUnits::Unit.new(unit_string) }
 
@@ -521,6 +521,11 @@ RSpec.describe "Create some simple units" do
   describe RubyUnits::Unit.new(%(-5' 1 3/4")) do
     it { is_expected.to be_an_instance_of Unit }
     it { is_expected.to have_attributes(scalar: (-247/48r), units: "ft", kind: :length) }
+  end
+
+  describe RubyUnits::Unit.new("-5 ft, 10 in") do
+    it { is_expected.to be_an_instance_of Unit }
+    it { is_expected.to have_attributes(scalar: (-35/6r), units: "ft", kind: :length) }
   end
 
   # pound/ounces form
